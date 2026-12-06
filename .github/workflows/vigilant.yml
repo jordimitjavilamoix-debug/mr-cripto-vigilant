@@ -14,6 +14,10 @@ on:
         description: "Només simular: dades reals, però no envia res ni desa l'estat"
         type: boolean
         default: false
+      prova:
+        description: "Enviar també un missatge de prova («vigilant en marxa»)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write          # només per desar l'estat a la branca vigilant-estat
@@ -61,6 +65,8 @@ jobs:
           pip install --quiet requests
           if [ "${{ inputs.simula }}" = "true" ]; then
             python vigilant_temps_real.py --simula --estat estat
+          elif [ "${{ inputs.prova }}" = "true" ]; then
+            python vigilant_temps_real.py --estat estat --prova-telegram
           else
             python vigilant_temps_real.py --estat estat
           fi

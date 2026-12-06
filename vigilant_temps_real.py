@@ -452,6 +452,7 @@ def main():
     ap.add_argument('--estat', default='estat')
     ap.add_argument('--nomes', choices=['preu', 'noticies'])
     ap.add_argument('--hores', type=float, help='amb --diagnosi: edat màxima de les notícies (per defecte 6)')
+    ap.add_argument('--prova-telegram', action='store_true')   # envia també un missatge curt de «en marxa» (per comprovar el bot)
     ap.add_argument('--diagnosi', action='store_true')   # simula sense memòria i sense aprendre: mostra què avisaria de les últimes 6 h
     a = ap.parse_args()
     if os.environ.get('VIGILANT_ACTIU') == '0' and not a.simula:
@@ -487,6 +488,11 @@ def main():
             for g in pend:
                 print(f"   · {g['tipus']} ({len(g['fonts'])} f.): " + ' | '.join(f"{v[0]}: {v[1][:90]}" for v in g['fonts'].values()))
     estat['darrera_execucio'] = ara.isoformat(timespec='seconds')
+    if a.prova_telegram and not a.simula:
+        preus = [d['preu'] for d in (per if a.nomes != 'noticies' else {}).values() if d]
+        envia('✅ <b>Vigilant del bitcoin en marxa</b> (prova d\'enviament)\n'
+              f"Preu ara: {fmt_usd(statistics.median(preus)) if preus else 'no disponible'}\n"
+              'Cada 5 minuts: moviment de ±3 % en 1 h, ±5 % en 3 h o ±8 % en 24 h, i notícies importants amb 3 fonts.', silenci)
     for m, marca in missatges[:MAX_PER_VOLTA]:
         print('--- AVÍS ---\n' + m)
         if not a.simula and envia(m, silenci):
