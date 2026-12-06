@@ -28,7 +28,8 @@ concurrency:
 
 jobs:
   vigilant:
-    if: vars.VIGILANT_ACTIU != '0'
+    # format() en fa sempre un text: sense la variable, GitHub compara null amb '0' com a números (0 = 0) i saltava la feina
+    if: format('{0}', vars.VIGILANT_ACTIU) != '0'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     env:
