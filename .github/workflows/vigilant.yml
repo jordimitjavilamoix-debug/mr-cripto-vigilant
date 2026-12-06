@@ -1,0 +1,76 @@
+# VIGILANT EN TEMPS REAL del bitcoin (idea 406) · cada 5 minuts, les 24 hores, sense el PC ni Claude. Python pur, cap IA.
+# Moviment fort (±3 % en 1 h, ±5 % en 3 h, ±8 % en 24 h; 4 exchanges) i notícies importants (≥ 3 fonts independents, o el regulador mateix).
+# Repositori PÚBLIC: les Actions hi són gratuïtes i sense límit de minuts. Cap clau en cap fitxer: el bot és un «secret» del repositori.
+# Engegada: cron-job.org (workflow_dispatch cada 5 min). L'horari de GitHub de sota és de reserva (sovint arriba tard o se salta).
+# INTERRUPTOR: variable del repositori VIGILANT_ACTIU = 0. MEMÒRIA: estat_vigilant.json a la branca «vigilant-estat» (cap dada personal).
+name: Vigilant en temps real
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      simula:
+        description: "Només simular: dades reals, però no envia res ni desa l'estat"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write          # només per desar l'estat a la branca vigilant-estat
+
+concurrency:
+  group: vigilant
+  cancel-in-progress: false
+
+jobs:
+  vigilant:
+    if: vars.VIGILANT_ACTIU != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - name: Baixar el codi
+        uses: actions/checkout@v4
+
+      - name: Baixar la memòria (branca vigilant-estat)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin vigilant-estat >/dev/null 2>&1; then
+            git fetch --quiet --depth=1 origin vigilant-estat
+            git worktree add --quiet -B vigilant-estat estat FETCH_HEAD
+          else
+            git worktree add --quiet --detach estat
+            git -C estat checkout --quiet --orphan vigilant-estat
+            git -C estat rm -rq --cached . || true
+            find estat -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          fi
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Vigilar
+        env:
+          TELEGRAM_BOT_BITCOIN: ${{ secrets.TELEGRAM_BOT_BITCOIN }}
+          TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          pip install --quiet requests
+          if [ "${{ inputs.simula }}" = "true" ]; then
+            python vigilant_temps_real.py --simula --estat estat
+          else
+            python vigilant_temps_real.py --estat estat
+          fi
+
+      - name: Desar la memòria
+        if: ${{ inputs.simula != true }}
+        run: |
+          cd estat
+          git add estat_vigilant.json
+          if git diff --cached --quiet; then echo "Res a desar"; exit 0; fi
+          git commit --quiet -m "estat $(date -u +%FT%TZ)"
+          for i in 1 2 3; do git push --quiet origin vigilant-estat && exit 0; sleep 5; git pull --quiet --rebase origin vigilant-estat || true; done
+          echo "No s'ha pogut desar l'estat"; exit 1

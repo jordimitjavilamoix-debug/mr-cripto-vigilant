@@ -1,0 +1,503 @@
+# -*- coding: utf-8 -*-
+"""VIGILANT EN TEMPS REAL del bitcoin (idea 406, passos 1 a 3) · V1.0 · 6.12.2026 · bot MR. BITCOIN de Telegram.
+
+En Jordi (6.12.2026): «SI HI HA NOTICIES IMPORTANTS QUE AFECTEN AL BITCOIN, COM HO PODEM SABER EN TEMPS REAL» · «Sí, comença»
+· «I POSA AVIS PER TELEGRAM SI BITCOIN ES MOU ELS LLINDARS QUE TU DEIES (AMUNT O AVALL) EN ELS TEMPS QUE HAS INDICAT».
+
+Corre cada 5 minuts a GitHub (cron-job.org l'engega), sense el PC ni Claude. Python pur, cap IA, cap clau de cap font (només el bot de Telegram).
+
+A) MOVIMENT FORT DEL BITCOIN: espelmes de 5 minuts de 4 exchanges independents (Coinbase, Kraken, Bitstamp, Binance; 1 crida cada un).
+   Canvi en 1 hora, en 3 hores i en 24 hores (ara contra fa 60 min, 3 h i 24 h). Avís si la MEDIANA dels exchanges que responen passa
+   ±3 % en 1 h, ±5 % en 3 h o ±8 % en 24 h, i com a mínim 2 exchanges el passen tots sols (cap dada falsa d'un sol exchange). Amb menys de 2: res.
+   Un sol avís per moviment: torna a avisar només si el moviment arriba al graó següent (1 h: 3, 6, 9 %...; 3 h: 5, 10...; 24 h: 8, 16...)
+   o si s'ha calmat (per sota del 60 % del llindar) i torna a passar-lo.
+B) NOTÍCIES IMPORTANTS: RSS de 10 mitjans + la SEC i la CFTC + canal públic de Telegram (t.me/s). Es classifiquen per regles (paraules), mai per IA,
+   en els tipus que el consell d'IA (5 de 5) va donar per útils: ETF, reguladors i lleis, robatoris, exchanges (retirades, fallides, retirades
+   bloquejades), compres o vendes grans de BTC (empreses i governs), macro (Fed, tipus, IPC), stablecoins que perden la paritat.
+   Soroll que es llença: acords comercials, prediccions de preu, anàlisis («could», «here's why»...).
+   La mateixa notícia de mitjans diferents s'agrupa (mateix tipus i mateixos protagonistes o títol semblant). AVÍS quan l'han publicada
+   ≥ 3 fonts independents (els mitjans del mateix grup compten com 1). La SEC i la CFTC són la font primària: una sola ja avisa.
+   La primera execució (o una font nova) només aprèn el que ja hi ha: cap avís de notícies velles. Notícies de més de 6 h: no avisen.
+Silenci de 23 a 7 (hora de Madrid): s'envia igualment, però sense so.
+Memòria: estat_vigilant.json (a la branca vigilant-estat del repositori). Interruptor: variable del repositori VIGILANT_ACTIU = 0.
+
+Ús: python3 vigilant_temps_real.py [--simula] [--estat CARPETA] [--nomes preu|noticies]
+"""
+import argparse
+import email.utils
+import html
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
+
+import requests
+
+try:
+    import truststore
+    truststore.inject_into_ssl()  # al PC (Windows), l'antivirus intercepta l'HTTPS: magatzem del sistema; mai es relaxa la verificació
+except Exception:
+    pass
+
+VERSIO = 'vigilant_temps_real V1.0 · 6.12.2026'
+MADRID = ZoneInfo('Europe/Madrid')
+UA = {'User-Agent': 'Mozilla/5.0 (MR-CRIPTO vigilant; lectura publica)'}
+FITXER_ESTAT = 'estat_vigilant.json'
+MAX_PER_VOLTA = 6        # com a molt 6 missatges cada 5 minuts; la resta, a la volta següent (mai una allau)
+
+# ------------------------------------------------------------------ A) moviment fort del bitcoin
+LLINDAR = {'1h': 3.0, '3h': 5.0, '24h': 8.0}   # % · en Jordi, 6.12.2026: «ENLLOC DE 24H FES 3 HORES.... (PEL 5 PER CENT)  SI SON 24H POSA 8 PER CENT»
+FINESTRA_MIN = {'1h': 60, '3h': 180, '24h': 1440}
+REARMA = 0.6                               # es torna a armar per sota del 60 % del llindar
+MIN_EXCH = 2                               # mínim d'exchanges que responen i que passen el llindar tots sols
+MARGE_FORAT_MIN = 15                       # si no hi ha espelma a ±15 min del moment buscat, aquell exchange no compta en aquella finestra
+
+
+def _cb(js):  # Coinbase: [time, low, high, open, close, volume], de més nou a més vell
+    return [(int(r[0]), float(r[4])) for r in js]
+
+
+def _kr(js):  # Kraken: result.XXBTZUSD = [time, open, high, low, close, vwap, volume, count]
+    res = js.get('result') or {}
+    k = [x for x in res if x != 'last']
+    return [(int(r[0]), float(r[4])) for r in res[k[0]]] if k else []
+
+
+def _bs(js):  # Bitstamp: data.ohlc = [{timestamp, close...}]
+    return [(int(r['timestamp']), float(r['close'])) for r in (js.get('data') or {}).get('ohlc') or []]
+
+
+def _bn(js):  # Binance: [openTime ms, open, high, low, close, ...]
+    return [(int(r[0]) // 1000, float(r[4])) for r in js]
+
+
+EXCHANGES = [
+    ('Coinbase', 'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=300', _cb),
+    ('Kraken', 'https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=5', _kr),
+    ('Bitstamp', 'https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=300&limit=300', _bs),
+    ('Binance', 'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=300', _bn),
+]
+
+
+def canvis_exchange(espelmes, ara_ts):
+    """De les espelmes [(inici, tancament)] d'un exchange treu {'preu', '1h', '24h'} (canvi en %). None si les dades són velles o falten."""
+    s = sorted({t: c for t, c in espelmes if c and c > 0}.items())
+    if not s:
+        return None
+    t_ult, p_ult = s[-1]
+    if ara_ts - t_ult > 20 * 60:           # l'última espelma té més de 20 minuts: dada vella, no compta
+        return None
+    out = {'preu': p_ult}
+    for f, mins in FINESTRA_MIN.items():
+        obj = t_ult - mins * 60
+        prop = min(s, key=lambda x: abs(x[0] - obj))
+        out[f] = (p_ult / prop[1] - 1) * 100 if abs(prop[0] - obj) <= MARGE_FORAT_MIN * 60 else None
+    return out
+
+
+def avalua_moviment(per_exch, estat_mov):
+    """per_exch = {exchange: {'preu','1h','24h'}}. Torna (avisos, estat_nou). Cada avís: dict amb finestra, canvi, graó, exchanges."""
+    estat = dict(estat_mov or {})
+    avisos = []
+    for f, ll in LLINDAR.items():
+        vals = {e: d[f] for e, d in per_exch.items() if d and d.get(f) is not None}
+        if len(vals) < MIN_EXCH:
+            continue                       # «no disponible»: no s'avisa ni es toca la memòria d'aquesta finestra
+        # Amb 3 o més exchanges, la mediana; amb 2, el més prudent (el més a prop de zero): un exchange boig no infla el graó.
+        med = statistics.median(vals.values()) if len(vals) >= 3 else min(vals.values(), key=abs)
+        for dir_, signe in (('amunt', 1), ('avall', -1)):
+            k = f'{f}_{dir_}'
+            grao_prev = int(estat.get(k, 0))
+            v = med * signe
+            if v < ll * REARMA:
+                estat[k] = 0                # calmat: es torna a armar
+                continue
+            grao = int(v // ll)              # 1 = passa el llindar, 2 = el doble...
+            # el graó ha de quedar confirmat per MIN_EXCH exchanges tots sols; si no, el més alt que sí ho està
+            while grao >= 1 and sum(1 for x in vals.values() if x * signe >= grao * ll) < MIN_EXCH:
+                grao -= 1
+            passen = [e for e, x in vals.items() if x * signe >= ll]
+            if grao >= 1 and grao > grao_prev:
+                # la memòria (estat[k] = grao) la desa main() NOMÉS si Telegram l'ha rebut: un avís que falla es torna a provar
+                avisos.append({'finestra': f, 'direccio': dir_, 'canvi': med, 'grao': grao, 'llindar': ll, 'clau': k,
+                               'exchanges': sorted(vals), 'passen': sorted(passen), 'valors': vals})
+    return avisos, estat
+
+
+TEMPS_CRIDA = (5, 12)   # connectar, llegir (segons): totes les crides van en paral·lel i la feina sencera no passa del minut
+
+
+def en_paral_lel(feines):
+    """feines = {nom: funció sense arguments}. Totes alhora; torna {nom: resultat}."""
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        fut = {nom: ex.submit(fn) for nom, fn in feines.items()}
+        return {nom: f.result() for nom, f in fut.items()}
+
+
+def _baixa_exchange(nom, url, parser, ara_ts):
+    try:
+        r = requests.get(url, headers=UA, timeout=TEMPS_CRIDA)
+        if r.status_code != 200:
+            print(f'[preu] {nom}: HTTP {r.status_code}')
+            return None
+        return canvis_exchange(parser(r.json()), ara_ts)
+    except Exception as e:
+        print(f'[preu] {nom}: {type(e).__name__}')
+        return None
+
+
+def baixa_moviment(ara_ts):
+    return en_paral_lel({nom: (lambda n=nom, u=url, p=parser: _baixa_exchange(n, u, p, ara_ts)) for nom, url, parser in EXCHANGES})
+
+
+def text_moviment(a, per_exch):
+    fletxa = '🟢⬆️' if a['direccio'] == 'amunt' else '🔴⬇️'
+    temps = {'1h': 'en 1 hora', '3h': 'en 3 hores', '24h': 'en 24 hores'}[a['finestra']]
+    preus = [d['preu'] for d in per_exch.values() if d]
+    preu = statistics.median(preus) if preus else None
+    l = [f"{fletxa} <b>BITCOIN {a['canvi']:+.1f} % {temps}</b>".replace('.', ','),
+         f"Preu ara: {fmt_usd(preu)} (mediana de {len(preus)} exchanges)" if preu else 'Preu ara: no disponible',
+         f"Llindar: ±{a['llindar']:.0f} % {temps}" + (f" (graó {a['grao']}: el moviment ja és {a['grao']} vegades el llindar)" if a['grao'] > 1 else ''),
+         'Per exchange: ' + ' · '.join(f"{e} {v:+.1f} %".replace('.', ',') for e, v in sorted(a['valors'].items())),
+         '<i>Només informa. Mira també si hi ha notícies; cap ordre de compra ni venda.</i>']
+    return '\n'.join(l)
+
+
+def fmt_usd(x):
+    return f"{x:,.0f} $".replace(',', '.') if x else 'no disponible'
+
+
+# ------------------------------------------------------------------ B) notícies importants
+# (nom, url, tipus, grup d'independència). Els mitjans del mateix propietari comparteixen grup i compten com UNA font.
+FONTS = [
+    ('CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss', 'coindesk'),
+    ('Cointelegraph', 'https://cointelegraph.com/rss', 'rss', 'cointelegraph'),
+    ('The Block', 'https://www.theblock.co/rss.xml', 'rss', 'theblock'),
+    ('Decrypt', 'https://decrypt.co/feed', 'rss', 'decrypt'),
+    ('CryptoSlate', 'https://cryptoslate.com/feed/', 'rss', 'cryptoslate'),
+    ('Bitcoinist', 'https://bitcoinist.com/feed/', 'rss', 'newsbtc'),
+    ('NewsBTC', 'https://www.newsbtc.com/feed/', 'rss', 'newsbtc'),
+    ('Cryptonews', 'https://cryptonews.com/news/feed/', 'rss', 'cryptonews'),
+    ('Blockworks', 'https://blockworks.co/feed', 'rss', 'blockworks'),
+    ('Bitcoin Magazine', 'https://bitcoinmagazine.com/feed', 'rss', 'btcmagazine'),
+    ('SEC', 'https://www.sec.gov/news/pressreleases.rss', 'oficial', 'sec'),
+    ('CFTC', 'https://www.cftc.gov/RSS/RSSGP/rssgp.xml', 'oficial', 'cftc'),
+    ('Watcher.Guru (Telegram)', 'https://t.me/s/WatcherGuru', 'tme', 'watcherguru'),
+]
+MIN_FONTS = 3
+EDAT_MAX_H = 6           # una notícia de més de 6 hores no avisa
+FINESTRA_GRUP_H = 12     # dues notícies només s'agrupen si són a menys de 12 hores
+OBLIDA_H = 72            # la memòria de notícies i grups dura 3 dies
+
+# Tipus (ordre = prioritat). Paraules en anglès (els mitjans són en anglès); \b per no agafar trossos de paraules.
+TIPUS = [
+    ('robatori', '🚨 Robatori o atac', r"\b(hack(?:ed|er|ers)?|exploit(?:ed)?|stolen|drain(?:ed)?|breach|heist)\b"),
+    ('exchange', '🏦 Exchange en problemes', r"\b(halts? withdrawals|suspends? withdrawals|pauses? withdrawals|insolven\w*|bankrupt\w*|chapter 11|delist\w*|shut(?:s|ting)? down|collaps\w*)\b"),
+    ('etf', '📈 ETF del bitcoin', r"\b(etf|etfs|etp|spot bitcoin fund)\b"),
+    ('regulador', '⚖️ Reguladors i lleis', r"\b(sec|cftc|regulat\w*|lawsuit|sues?|sued|charges?|indict\w*|ban(?:s|ned)?|bill|senate|congress|executive order|strategic bitcoin reserve|bitcoin reserve|treasury department|treasury secretary|bessent|tax|mica|court|judge)\b"),
+    ('gran_tenidor', '🐋 Compra o venda gran de BTC', r"\b(buys?|bought|acquires?|acquired|sells?|sold|transfers?|moved?|moves)\b.{0,60}\b(btc|bitcoin)\b|\b(btc|bitcoin)\b.{0,40}\b(purchase|sale|sell-off|selloff|dump)\b|\bmt\.? ?gox\b"),
+    ('macro', '🏛️ Macro (Fed, tipus, inflació)', r"\b(fed|fomc|federal reserve|powell|rate cut|rate hike|interest rates?|cpi|inflation|jobs report|nonfarm|tariffs?|recession)\b"),
+    ('estable', '💵 Stablecoin', r"\b(depeg\w*|de-peg\w*|loses? (?:its )?peg)\b"),
+]
+# Ha de parlar del bitcoin o del mercat cripto sencer (els oficials i els de macro, també el mercat).
+TEMA_BTC = r"\b(bitcoin|btc|crypto|cryptocurrenc\w*|digital assets?|stablecoins?|blockchain|exchange|binance|coinbase|kraken|okx|bybit|bitfinex|tether|usdt|usdc|circle|ibit|microstrategy|saylor|mt\.? ?gox|ethereum|ether)\b"
+SOROLL = r"\b(partner\w*|collaborat\w*|price prediction|predicts?|could|might|here'?s why|analyst says|analysts say|what to expect|technical analysis|sponsored|press release|top \d+|best crypto|presale|meme ?coin to buy|how to|explained|opinion|podcast|webinar|weekly recap|daily recap|price analysis)\b"
+# Protagonistes per agrupar la mateixa notícia de mitjans diferents.
+PROTAGONISTES = ['sec', 'cftc', 'fed', 'powell', 'treasury', 'congress', 'senate', 'trump', 'blackrock', 'fidelity', 'grayscale', 'ark',
+                 'strategy', 'microstrategy', 'saylor', 'tesla', 'metaplanet', 'binance', 'coinbase', 'kraken', 'okx', 'bybit', 'bitfinex',
+                 'tether', 'usdt', 'usdc', 'circle', 'mt. gox', 'mt gox', 'el salvador', 'china', 'japan', 'uk', 'eu', 'germany', 'ibit',
+                 'robinhood', 'cme', 'gensler', 'atkins', 'hyperliquid', 'ethereum', 'solana', 'xrp', 'ripple']
+PARAULES_BUIDES = set('the a an of to in on for and or by with from at as is are be was were will has have its it this that after over into amid new us u.s. says said report reports bitcoin btc crypto'.split())
+
+
+def neteja(s):
+    s = html.unescape(re.sub(r'<[^>]+>', ' ', s or ''))
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def data_rss(txt):
+    try:
+        d = email.utils.parsedate_to_datetime(txt)
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except Exception:
+        try:
+            return datetime.fromisoformat((txt or '').replace('Z', '+00:00'))
+        except Exception:
+            return None
+
+
+def llegeix_rss(contingut):
+    """[(id, títol, enllaç, data_utc)] d'un RSS o Atom."""
+    out = []
+    arrel = ET.fromstring(contingut)
+    for it in arrel.iter():
+        tag = it.tag.split('}')[-1]
+        if tag not in ('item', 'entry'):
+            continue
+        f = {c.tag.split('}')[-1]: c for c in it}
+        titol = neteja(f['title'].text if 'title' in f else '')
+        enll = ''
+        if 'link' in f:
+            enll = (f['link'].text or f['link'].get('href') or '').strip()
+        gid = (f['guid'].text if 'guid' in f else None) or (f['id'].text if 'id' in f else None) or enll or titol
+        el_data = next((f[k] for k in ('pubDate', 'published', 'updated', 'date') if k in f), None)   # mai «or» amb Element: sense fills val False
+        dt_ = data_rss(el_data.text if el_data is not None else '')
+        if titol:
+            out.append((gid.strip(), titol, enll, dt_))
+    return out
+
+
+def llegeix_tme(contingut):
+    """Canal públic de Telegram (t.me/s/...): [(id, text, enllaç, data_utc)]."""
+    out = []
+    # cada missatge per separat: un missatge sense text (només foto) no s'ha de menjar el text ni l'hora del següent
+    for bloc in re.split(r'(?=data-post=")', contingut)[1:]:
+        mp = re.match(r'data-post="([^"]+)"', bloc)
+        mt = re.search(r'<div class="tgme_widget_message_text[^>]*>(.*?)</div>', bloc, re.S)
+        md = re.search(r'<time datetime="([^"]+)"', bloc)
+        if not (mp and mt and md):
+            continue
+        txt = re.sub(r'^[^\w$€]+', '', neteja(mt.group(1)))[:300]
+        if txt:
+            out.append((mp.group(1), txt, f'https://t.me/{mp.group(1)}', data_rss(md.group(1))))
+    return out
+
+
+def classifica(titol, oficial=False):
+    """Torna (tipus, etiqueta) o None. Cap IA: només paraules."""
+    t = titol.lower()
+    if re.search(SOROLL, t):
+        return None
+    if not oficial and not re.search(TEMA_BTC, t) and not re.search(TIPUS[5][2], t):
+        return None
+    if oficial and not re.search(r"\b(crypto\w*|bitcoin|digital asset\w*|stablecoin\w*|blockchain|token\w*)\b", t):
+        return None                        # la SEC i la CFTC publiquen de tot: només el que toca cripto
+    for k, etiqueta, rx in TIPUS:
+        if re.search(rx, t):
+            if k == 'macro' and not oficial and not re.search(r"\b(fed|fomc|federal reserve|powell|rate cut|rate hike|cpi)\b", t):
+                continue                   # «inflation», «tariffs»... sols són massa genèrics
+            return k, etiqueta
+    return None
+
+
+OFICIAL_IMPORTANT = r"\b(bitcoin|btc|etf|etfs|etp|exchange-traded|stablecoin\w*|approv\w*|rule|rules|rulemaking|framework|custody|market structure|guidance|exemption)\b"
+OFICIAL_RUTINA = r"\b(fraud\w*|scheme|scam\w*|steal|stole|fake|ponzi|charges?|charged|settle\w*|sentenc\w*|complaint|litigation release)\b"
+
+
+def oficial_important(g):
+    """Un regulador sol avisa només si toca el mercat (ETF, bitcoin, stablecoins, regles noves); els casos de frau rutinaris esperen 3 fonts."""
+    t = ' '.join(v[1] for v in g['fonts'].values()).lower()
+    return bool(re.search(OFICIAL_IMPORTANT, t)) and not re.search(OFICIAL_RUTINA, t)
+
+
+def protagonistes(titol):
+    t = ' ' + re.sub(r'[^a-z0-9. ]', ' ', titol.lower()) + ' '
+    return {p for p in PROTAGONISTES if f' {p} ' in t}
+
+
+def paraules(titol):
+    return {w for w in re.findall(r'[a-z0-9$]+', titol.lower()) if w not in PARAULES_BUIDES and len(w) > 2}
+
+
+def _semblants(a, b):
+    """a i b: dicts amb prot, par, ts (UNA notícia cadascun). ≥ 2 protagonistes comuns, o 1 i títols semblants, o títols molt semblants."""
+    if abs(a['ts'] - b['ts']) > FINESTRA_GRUP_H * 3600:
+        return False
+    comuns = set(a['prot']) & set(b['prot'])
+    pa, pb = set(a['par']), set(b['par'])
+    jac = len(pa & pb) / max(1, len(pa | pb))
+    return len(comuns) >= 2 or (len(comuns) == 1 and jac >= 0.15) or jac >= 0.35
+
+
+def mateixa_noticia(g, n):
+    """El grup g té la notícia n si és del mateix tipus i s'assembla a ALGUNA de les seves notícies, una per una
+    (mai a la suma de protagonistes de totes: un grup no es pot anar engreixant fins a empassar-se històries diferents)."""
+    return g['tipus'] == n['tipus'] and any(_semblants(m, n) for m in g.get('membres') or [g])
+
+
+def processa_noticies(estat_n, llegides, ara_ts, apren=True):
+    """llegides = {nom_font: [(id, títol, enllaç, data)] o None si ha caigut}. Torna (avisos, estat_nou).
+    estat_n = {'vistes': {font: {id: ts}}, 'grups': [ {tipus, prot, par, ts, fonts:{grup:[nom, títol, enllaç]}, avisat} ]}"""
+    estat = {'vistes': {k: dict(v) for k, v in ((estat_n or {}).get('vistes') or {}).items()},
+             'grups': [dict(g) for g in ((estat_n or {}).get('grups') or [])]}
+    for g in estat['grups']:                   # estat d'una versió anterior o incomplet: valors per defecte, mai un KeyError
+        g.setdefault('avisat', False)
+        g.setdefault('oficial', False)
+        g.setdefault('fonts', {})
+        g.setdefault('membres', [{'prot': g.get('prot', []), 'par': g.get('par', []), 'ts': g.get('ts', ara_ts)}])
+    info = {f[0]: f for f in FONTS}
+    noves = []
+    for nom, items in llegides.items():
+        if items is None or nom not in info:
+            continue
+        # font nova, primera execució o font que fins ara sempre havia tornat buida: només aprèn (--diagnosi: no)
+        primera = apren and not estat['vistes'].get(nom)
+        vistes = estat['vistes'].setdefault(nom, {})
+        for gid, titol, enll, d in items:
+            ja_vista = gid in vistes
+            vistes[gid] = ara_ts               # cada cop que es veu es refresca: mentre sigui al canal, no s'oblida ni torna com a nova
+            if ja_vista or primera or d is None:
+                continue                       # sense data no se sap si és d'ara: no avisa mai
+            ts = d.timestamp()
+            if ara_ts - ts > EDAT_MAX_H * 3600 or ts - ara_ts > 3600:
+                continue
+            c = classifica(titol, oficial=info[nom][2] == 'oficial')
+            if c:
+                noves.append({'tipus': c[0], 'etiqueta': c[1], 'prot': sorted(protagonistes(titol)), 'par': sorted(paraules(titol)),
+                              'ts': ts, 'font': nom, 'grup_font': info[nom][3], 'oficial': info[nom][2] == 'oficial', 'titol': titol, 'enllac': enll})
+    for n in sorted(noves, key=lambda x: x['ts']):
+        g = next((g for g in estat['grups'] if mateixa_noticia(g, n)), None)
+        if g is None:
+            g = {'tipus': n['tipus'], 'etiqueta': n['etiqueta'], 'ts': n['ts'], 'fonts': {}, 'avisat': False, 'oficial': False, 'membres': []}
+            estat['grups'].append(g)
+        g['fonts'].setdefault(n['grup_font'], [n['font'], n['titol'], n['enllac']])
+        g['membres'].append({'prot': n['prot'], 'par': n['par'], 'ts': n['ts']})
+        g['oficial'] = g['oficial'] or n['oficial']
+    # El grup NO es marca «avisat» aquí: ho fa main() quan Telegram l'ha rebut (un avís que falla es torna a provar a la volta següent).
+    avisos = [g for g in estat['grups'] if not g['avisat'] and (len(g['fonts']) >= MIN_FONTS or (g['oficial'] and oficial_important(g)))]
+    # oblidar el que és vell
+    for nom in estat['vistes']:
+        estat['vistes'][nom] = {k: t for k, t in estat['vistes'][nom].items() if ara_ts - t < OBLIDA_H * 3600}
+    estat['grups'] = [g for g in estat['grups'] if ara_ts - g['ts'] < OBLIDA_H * 3600]
+    return avisos, estat
+
+
+def _baixa_font(nom, url, tipus):
+    capc = dict(UA)
+    if tipus == 'oficial' and 'sec.gov' in url and os.environ.get('SEC_USER_AGENT'):
+        capc['User-Agent'] = os.environ['SEC_USER_AGENT']    # la SEC demana un contacte declarat; sense el secret, potser respon 403
+    try:
+        r = requests.get(url, headers=capc, timeout=TEMPS_CRIDA)
+        if r.status_code != 200:
+            print(f'[notícies] {nom}: HTTP {r.status_code}')
+            return None
+        return llegeix_tme(r.text) if tipus == 'tme' else llegeix_rss(r.content)
+    except Exception as e:
+        print(f'[notícies] {nom}: {type(e).__name__}')
+        return None
+
+
+def baixa_noticies():
+    return en_paral_lel({nom: (lambda n=nom, u=url, t=tipus: _baixa_font(n, u, t)) for nom, url, tipus, _ in FONTS})
+
+
+def text_noticia(g):
+    fonts = list(g['fonts'].values())
+    l = [f"{g['etiqueta']} · <b>notícia important</b>"]
+    for nom, titol, enll in fonts[:4]:
+        l.append(f"• <a href=\"{html.escape(enll, quote=True)}\">{html.escape(titol)}</a> ({html.escape(nom)})" if enll else f"• {html.escape(titol)} ({html.escape(nom)})")
+    mes = len(fonts) - 4
+    peu = f"Confirmada per {len(fonts)} fonts independents" + (f' (i {mes} més)' if mes > 0 else '')
+    if g.get('oficial'):
+        peu = 'Font oficial (regulador)' + (f' · {len(fonts)} fonts' if len(fonts) > 1 else '')
+    l.append(f'<i>{peu}. Títols tal com els publiquen; només informa.</i>')
+    return '\n'.join(l)
+
+
+# ------------------------------------------------------------------ Telegram, estat i execució
+def envia(text, silenci):
+    tk = os.environ.get('TELEGRAM_BOT_BITCOIN') or os.environ.get('TELEGRAM_BOT')
+    cid = os.environ.get('TELEGRAM_CHAT_ID')
+    if not tk or not cid:
+        print('[Telegram] falta el bot o el xat: no s\'envia res')
+        return False
+    try:
+        extra = {'disable_notification': 'true'} if silenci else {}
+        api = f'https://api.telegram.org/bot{tk}/sendMessage'
+        r = requests.post(api, data={'chat_id': cid, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': 'true', **extra}, timeout=30)
+        if r.status_code != 200:
+            r = requests.post(api, data={'chat_id': cid, 'text': neteja(text), 'disable_web_page_preview': 'true', **extra}, timeout=30)
+        print(f'[Telegram] HTTP {r.status_code}')
+        time.sleep(1.0)
+        return r.status_code == 200
+    except Exception as e:
+        print(f'[Telegram] ERROR {type(e).__name__} (el detall es calla perquè podria portar el token)')
+        return False
+
+
+def llegeix_estat(carpeta):
+    try:
+        with open(os.path.join(carpeta, FITXER_ESTAT), encoding='utf-8') as f:
+            d = json.load(f)
+            return d if isinstance(d, dict) else {}
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        print(f'[estat] AVÍS: la memòria no es pot llegir ({type(e).__name__}); es comença de nou (les notícies només aprenen)')
+        return {}
+
+
+def desa_estat(carpeta, estat):
+    os.makedirs(carpeta, exist_ok=True)
+    tmp = os.path.join(carpeta, FITXER_ESTAT + '.tmp')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(estat, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(tmp, os.path.join(carpeta, FITXER_ESTAT))
+
+
+def en_silenci(ara):
+    h = ara.astimezone(MADRID).hour
+    return h >= 23 or h < 7
+
+
+def main():
+    ap = argparse.ArgumentParser(add_help=False)
+    ap.add_argument('--simula', action='store_true')
+    ap.add_argument('--estat', default='estat')
+    ap.add_argument('--nomes', choices=['preu', 'noticies'])
+    ap.add_argument('--hores', type=float, help='amb --diagnosi: edat màxima de les notícies (per defecte 6)')
+    ap.add_argument('--diagnosi', action='store_true')   # simula sense memòria i sense aprendre: mostra què avisaria de les últimes 6 h
+    a = ap.parse_args()
+    if os.environ.get('VIGILANT_ACTIU') == '0' and not a.simula:
+        print('VIGILANT_ACTIU = 0: no es fa res')
+        return 0
+    ara = datetime.now(timezone.utc)
+    ara_ts = ara.timestamp()
+    if a.diagnosi:
+        a.simula = True
+        global EDAT_MAX_H
+        EDAT_MAX_H = a.hores or EDAT_MAX_H
+    estat = {} if a.diagnosi else llegeix_estat(a.estat)
+    silenci = en_silenci(ara) or os.environ.get('TELEGRAM_SILENCI') == '1'
+    print(VERSIO, ara.astimezone(MADRID).strftime('%d.%m.%Y %H:%M'), '(simulació)' if a.simula else '')
+    missatges = []   # (text, funció que desa a la memòria que ja s'ha avisat; només es crida si Telegram l'ha rebut)
+    if a.nomes != 'noticies':
+        per = baixa_moviment(ara_ts)
+        ok = {e: d for e, d in per.items() if d}
+        print('[preu] ' + ' · '.join(f"{e}: " + ' '.join(f"{k} {d[k]:+.2f} %" if d[k] is not None else f'{k} -' for k in FINESTRA_MIN)
+                                     for e, d in ok.items()) if ok else '[preu] cap exchange: no disponible')
+        avisos, estat['moviment'] = avalua_moviment(per, estat.get('moviment'))
+        mov = estat['moviment']
+        missatges += [(text_moviment(x, per), (lambda x=x: mov.__setitem__(x['clau'], x['grao']))) for x in avisos]
+    if a.nomes != 'preu':
+        llegides = baixa_noticies()
+        caigudes = [n for n, v in llegides.items() if v is None]
+        print(f"[notícies] fonts que responen: {len(llegides) - len(caigudes)} de {len(llegides)}" + (f" (caigudes: {', '.join(caigudes)})" if caigudes else ''))
+        avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi)
+        missatges += [(text_noticia(g), (lambda g=g: g.__setitem__('avisat', True))) for g in avisos]
+        pend = [g for g in estat['noticies']['grups'] if not g['avisat'] and not any(g is x for x in avisos)]
+        print(f"[notícies] grups oberts que encara no arriben a {MIN_FONTS} fonts: {len(pend)}")
+        if a.diagnosi:
+            for g in pend:
+                print(f"   · {g['tipus']} ({len(g['fonts'])} f.): " + ' | '.join(f"{v[0]}: {v[1][:90]}" for v in g['fonts'].values()))
+    estat['darrera_execucio'] = ara.isoformat(timespec='seconds')
+    for m, marca in missatges[:MAX_PER_VOLTA]:
+        print('--- AVÍS ---\n' + m)
+        if not a.simula and envia(m, silenci):
+            marca()
+    if len(missatges) > MAX_PER_VOLTA:
+        print(f'{len(missatges) - MAX_PER_VOLTA} avisos esperen la volta següent (com a molt {MAX_PER_VOLTA} per volta)')
+    print(f'{len(missatges)} avisos' + (' (simulació: no s\'envia res ni es desa l\'estat)' if a.simula else ''))
+    if not a.simula:
+        desa_estat(a.estat, estat)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
