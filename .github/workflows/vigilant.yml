@@ -77,6 +77,7 @@ jobs:
         run: |
           cd estat
           git add estat_vigilant.json
+          if [ -d historial ]; then git add historial; fi    # V1.1 (idea 406 pas 1): historial d'esdeveniments, només s'hi afegeix
           if git diff --cached --quiet; then echo "Res a desar"; exit 0; fi
           git commit --quiet -m "estat $(date -u +%FT%TZ)"
           for i in 1 2 3; do git push --quiet origin vigilant-estat && exit 0; sleep 5; git pull --quiet --rebase origin vigilant-estat || true; done

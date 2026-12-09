@@ -45,10 +45,14 @@ try:
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.0 · 6.12.2026'
+VERSIO = 'vigilant_temps_real V1.1 · 9.12.2026'
+# V1.1 (9.12.2026, idea 406 pas 1, protocol 26e87de9): HISTORIAL D'ESDEVENIMENTS. Cada grup de notícies que s'oblida (72 h) es desa
+#   abans, amb l'estat final, a historial/esdeveniments_<AAAA-MM>.jsonl (una línia per grup, només s'hi afegeix) a la branca vigilant-estat.
+#   0 crides de més. Ho llegirà l'estudi d'esdeveniments del pas 8 (robatoris, reguladors, exchanges…) quan hi hagi ≥ 3 mesos de dades.
 MADRID = ZoneInfo('Europe/Madrid')
 UA = {'User-Agent': 'Mozilla/5.0 (MR-CRIPTO vigilant; lectura publica)'}
 FITXER_ESTAT = 'estat_vigilant.json'
+CARPETA_HISTORIAL = 'historial'
 MAX_PER_VOLTA = 6        # com a molt 6 missatges cada 5 minuts; la resta, a la volta següent (mai una allau)
 
 # ------------------------------------------------------------------ A) moviment fort del bitcoin
@@ -321,8 +325,9 @@ def mateixa_noticia(g, n):
     return g['tipus'] == n['tipus'] and any(_semblants(m, n) for m in g.get('membres') or [g])
 
 
-def processa_noticies(estat_n, llegides, ara_ts, apren=True):
+def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None):
     """llegides = {nom_font: [(id, títol, enllaç, data)] o None si ha caigut}. Torna (avisos, estat_nou).
+    V1.1: si `caducats` és una llista, s'hi afegeixen els grups que s'obliden en aquesta volta (amb l'estat final) per a l'historial.
     estat_n = {'vistes': {font: {id: ts}}, 'grups': [ {tipus, prot, par, ts, fonts:{grup:[nom, títol, enllaç]}, avisat} ]}"""
     estat = {'vistes': {k: dict(v) for k, v in ((estat_n or {}).get('vistes') or {}).items()},
              'grups': [dict(g) for g in ((estat_n or {}).get('grups') or [])]}
@@ -364,8 +369,42 @@ def processa_noticies(estat_n, llegides, ara_ts, apren=True):
     # oblidar el que és vell
     for nom in estat['vistes']:
         estat['vistes'][nom] = {k: t for k, t in estat['vistes'][nom].items() if ara_ts - t < OBLIDA_H * 3600}
+    if caducats is not None:                   # V1.1: abans d'oblidar-los, a l'historial
+        caducats.extend(g for g in estat['grups'] if ara_ts - g['ts'] >= OBLIDA_H * 3600)
     estat['grups'] = [g for g in estat['grups'] if ara_ts - g['ts'] < OBLIDA_H * 3600]
     return avisos, estat
+
+
+def fitxa_historial(g):
+    """V1.1: la línia de l'historial d'un grup de notícies (només dades públiques: títols, enllaços i noms de mitjans)."""
+    fonts = list((g.get('fonts') or {}).values())
+    prot = sorted({p for m in (g.get('membres') or []) for p in (m.get('prot') or [])})
+    return {'data': datetime.fromtimestamp(g['ts'], timezone.utc).isoformat(timespec='seconds'), 'tipus': g.get('tipus'),
+            'etiqueta': g.get('etiqueta'), 'n_fonts': len(fonts), 'fonts': [f[0] for f in fonts][:8],
+            'titols': [f[1] for f in fonts][:5], 'enllacos': [f[2] for f in fonts][:5],
+            'oficial': bool(g.get('oficial')), 'avisat': bool(g.get('avisat')), 'protagonistes': prot}
+
+
+def desa_historial(carpeta, caducats):
+    """V1.1: afegeix (mai reescriu) una línia per grup a historial/esdeveniments_<AAAA-MM>.jsonl, segons el mes del grup.
+    Torna quantes línies ha escrit; si falla, ho diu i torna 0 (l'historial mai fa caure el vigilant)."""
+    try:
+        per_mes = {}
+        for g in caducats:
+            f = fitxa_historial(g)
+            per_mes.setdefault(f['data'][:7], []).append(f)
+        if not per_mes:
+            return 0
+        dir_h = os.path.join(carpeta, CARPETA_HISTORIAL)
+        os.makedirs(dir_h, exist_ok=True)
+        for mes, files in sorted(per_mes.items()):
+            with open(os.path.join(dir_h, f'esdeveniments_{mes}.jsonl'), 'a', encoding='utf-8', newline='\n') as fh:
+                for f in files:
+                    fh.write(json.dumps(f, ensure_ascii=False, separators=(',', ':')) + '\n')
+        return sum(len(v) for v in per_mes.values())
+    except Exception as e:  # noqa: BLE001
+        print(f'[historial] no s\'ha pogut desar ({type(e).__name__}: {e}); el vigilant continua')
+        return 0
 
 
 def _baixa_font(nom, url, tipus):
@@ -468,6 +507,7 @@ def main():
     silenci = en_silenci(ara) or os.environ.get('TELEGRAM_SILENCI') == '1'
     print(VERSIO, ara.astimezone(MADRID).strftime('%d.%m.%Y %H:%M'), '(simulació)' if a.simula else '')
     missatges = []   # (text, funció que desa a la memòria que ja s'ha avisat; només es crida si Telegram l'ha rebut)
+    caducats = []    # V1.1: grups que s'obliden en aquesta volta → historial
     if a.nomes != 'noticies':
         per = baixa_moviment(ara_ts)
         ok = {e: d for e, d in per.items() if d}
@@ -480,7 +520,7 @@ def main():
         llegides = baixa_noticies()
         caigudes = [n for n, v in llegides.items() if v is None]
         print(f"[notícies] fonts que responen: {len(llegides) - len(caigudes)} de {len(llegides)}" + (f" (caigudes: {', '.join(caigudes)})" if caigudes else ''))
-        avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi)
+        avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi, caducats=caducats)
         missatges += [(text_noticia(g), (lambda g=g: g.__setitem__('avisat', True))) for g in avisos]
         pend = [g for g in estat['noticies']['grups'] if not g['avisat'] and not any(g is x for x in avisos)]
         print(f"[notícies] grups oberts que encara no arriben a {MIN_FONTS} fonts: {len(pend)}")
@@ -501,6 +541,9 @@ def main():
         print(f'{len(missatges) - MAX_PER_VOLTA} avisos esperen la volta següent (com a molt {MAX_PER_VOLTA} per volta)')
     print(f'{len(missatges)} avisos' + (' (simulació: no s\'envia res ni es desa l\'estat)' if a.simula else ''))
     if not a.simula:
+        n_h = desa_historial(a.estat, caducats)          # V1.1: abans de l'estat, al mateix commit de la branca vigilant-estat
+        if caducats:
+            print(f'[historial] {n_h} de {len(caducats)} grups desats a {CARPETA_HISTORIAL}/')
         desa_estat(a.estat, estat)
     return 0
 

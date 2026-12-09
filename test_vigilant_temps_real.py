@@ -2,6 +2,11 @@
 """Proves del vigilant en temps real (V1.0, 6.12.2026). Sense xarxa: dades inventades; no s'envia res.
 Ús: python3 -m unittest -v test_vigilant_temps_real
 """
+import copy
+import json
+import os
+import shutil
+import sys
 import unittest
 from datetime import datetime, timezone
 
@@ -274,6 +279,105 @@ class Silenci(unittest.TestCase):
     def test_silenci_nit(self):
         self.assertTrue(V.en_silenci(datetime(2026, 12, 6, 22, 30, tzinfo=timezone.utc)))    # 23:30 a Madrid
         self.assertFalse(V.en_silenci(datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)))
+
+
+class Historial(unittest.TestCase):
+    """V1.1 (idea 406 pas 1, protocol 26e87de9): els grups que s'obliden van a l'historial. Fitxers de prova al costat d'aquest fitxer (mai a C:)."""
+    CARPETA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_prova_historial')
+
+    def setUp(self):
+        shutil.rmtree(self.CARPETA, ignore_errors=True)
+
+    def tearDown(self):
+        shutil.rmtree(self.CARPETA, ignore_errors=True)
+
+    def _amb_grup(self):
+        est = Noticies._estat_inicial(self)
+        _, est = V.processa_noticies(est, {'Decrypt': [item('x', 'Bybit hacked for $1.4 billion in crypto')]}, ARA)
+        self.assertEqual(len(est['grups']), 1)
+        return est
+
+    def test_caducat_amb_l_estat_final(self):
+        est = self._amb_grup()
+        ara1 = ARA + 3600                     # una 2a font s'hi afegeix dins de la finestra del grup (FINESTRA_GRUP_H)
+        nou = ('y', 'Bybit hacked for $1.4 billion in crypto', 'https://exemple.cat/y', datetime.fromtimestamp(ara1 - 600, timezone.utc))
+        _, est = V.processa_noticies(est, {'Cointelegraph': [nou]}, ara1)
+        self.assertEqual(len(est['grups']), 1)
+        cad = []
+        _, est2 = V.processa_noticies(est, {}, ARA + V.OBLIDA_H * 3600, caducats=cad)
+        self.assertEqual(len(cad), 1)
+        self.assertEqual(len(cad[0]['membres']), 2)                  # surt amb l'estat final: els 2 membres i les 2 fonts
+        self.assertEqual(len(cad[0]['fonts']), 2)
+        self.assertEqual(est2['grups'], [])
+
+    def test_grup_jove_no_surt(self):
+        cad = []
+        V.processa_noticies(self._amb_grup(), {}, ARA + 3600, caducats=cad)
+        self.assertEqual(cad, [])
+
+    def test_sense_parametre_igual_que_la_v1_0(self):
+        est = self._amb_grup()
+        ll = {'Cointelegraph': [item('z', 'SEC sues Binance over unregistered securities')]}
+        for t in (ARA + 3600, ARA + V.OBLIDA_H * 3600 + 60):
+            a1, e1 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), t)
+            a2, e2 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), t, caducats=[])
+            self.assertEqual((a1, e1), (a2, e2))
+
+    def test_fitxa_i_fitxers_per_mes_i_s_hi_afegeix(self):
+        g1 = {'tipus': 'robatori', 'etiqueta': '🚨 Robatori o atac', 'ts': datetime(2026, 11, 30, 23, 0, tzinfo=timezone.utc).timestamp(),
+              'fonts': {'decrypt': ['Decrypt', 'Bybit hacked', 'https://d/1'], 'theblock': ['The Block', 'Bybit exploit', 'https://b/1']},
+              'avisat': False, 'oficial': False, 'membres': [{'prot': ['bybit'], 'par': [], 'ts': 0}, {'prot': ['bybit', 'lazarus'], 'par': [], 'ts': 0}]}
+        g2 = dict(g1, ts=datetime(2026, 12, 1, 1, 0, tzinfo=timezone.utc).timestamp(), avisat=True)
+        self.assertEqual(V.desa_historial(self.CARPETA, [g1, g2]), 2)
+        self.assertEqual(V.desa_historial(self.CARPETA, [g2]), 1)            # s'hi afegeix, no es reescriu
+        h = os.path.join(self.CARPETA, V.CARPETA_HISTORIAL)
+        self.assertEqual(sorted(os.listdir(h)), ['esdeveniments_2026-11.jsonl', 'esdeveniments_2026-12.jsonl'])
+        with open(os.path.join(h, 'esdeveniments_2026-12.jsonl'), encoding='utf-8') as fh:
+            linies = [json.loads(x) for x in fh]
+        self.assertEqual(len(linies), 2)
+        f = linies[0]
+        self.assertEqual((f['data'], f['tipus'], f['n_fonts'], f['fonts'], f['avisat'], f['protagonistes']),
+                         ('2026-12-01T01:00:00+00:00', 'robatori', 2, ['Decrypt', 'The Block'], True, ['bybit', 'lazarus']))
+        self.assertEqual(f['enllacos'], ['https://d/1', 'https://b/1'])
+        self.assertEqual(V.desa_historial(self.CARPETA, []), 0)
+
+    def test_un_error_d_escriptura_no_fa_caure_res(self):
+        os.makedirs(self.CARPETA)
+        with open(os.path.join(self.CARPETA, V.CARPETA_HISTORIAL), 'w') as fh:   # un fitxer on hauria d'anar la carpeta
+            fh.write('x')
+        g = {'tipus': 'etf', 'etiqueta': 'x', 'ts': ARA, 'fonts': {}, 'membres': []}
+        self.assertEqual(V.desa_historial(self.CARPETA, [g]), 0)
+
+    def _main(self, *args):
+        est = self._amb_grup()
+        os.makedirs(self.CARPETA, exist_ok=True)
+        V.desa_estat(self.CARPETA, {'noticies': est})
+        vell = (V.baixa_noticies, V.baixa_moviment, sys.argv, V.datetime)
+        ara_ts = ARA + V.OBLIDA_H * 3600 + 60
+
+        class _Data(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.fromtimestamp(ara_ts, tz or timezone.utc)
+        try:
+            V.baixa_noticies = lambda *a, **k: {}
+            V.baixa_moviment = lambda *a, **k: {}
+            V.datetime = _Data
+            sys.argv = ['vigilant_temps_real.py', '--estat', self.CARPETA] + list(args)
+            V.main()
+        finally:
+            V.baixa_noticies, V.baixa_moviment, sys.argv, V.datetime = vell
+        return V.llegeix_estat(self.CARPETA)
+
+    def test_main_desa_l_historial_i_oblida_el_grup(self):
+        est = self._main()
+        self.assertEqual(est['noticies']['grups'], [])
+        h = os.path.join(self.CARPETA, V.CARPETA_HISTORIAL)
+        self.assertEqual(len(os.listdir(h)), 1)
+
+    def test_simula_no_escriu_historial(self):
+        self._main('--simula')
+        self.assertFalse(os.path.exists(os.path.join(self.CARPETA, V.CARPETA_HISTORIAL)))
 
 
 if __name__ == '__main__':
