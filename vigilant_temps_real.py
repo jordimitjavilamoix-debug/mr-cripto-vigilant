@@ -39,13 +39,23 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from afecta import afecta as _afecta         # V1.3 (idea 505)
+except Exception:                                # el mòdul no hi és o falla: l'avís surt sense la línia
+    def _afecta(titols):
+        return []
+
 try:
     import truststore
     truststore.inject_into_ssl()  # al PC (Windows), l'antivirus intercepta l'HTTPS: magatzem del sistema; mai es relaxa la verificació
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.2 · 10.12.2026'
+VERSIO = 'vigilant_temps_real V1.3 · 10.12.2026'
+# V1.3 (10.12.2026, idea 505, carril 7b; en Jordi, 10.12 09:20: «Qualsevol»): cada avís de notícia porta la línia «Afecta: BTC, ETH…» amb les criptos
+#   que hi surten, d'entre les conegudes del rànquing PÚBLIC de CoinGecko (criptos_conegudes.json; cap cartera ni llista de ningú), amb les regles
+#   d'homònims del repartidor de MR. CRIPTO (afecta.py). Si falla, l'avís surt igual sense la línia. 0 crides de més.
 # V1.2 (10.12.2026, idea 504, carril 7b, protocol 4b54391e): ALTRES CRIPTOS. Els títols que fins ara es llençaven NOMÉS perquè no parlen del
 #   bitcoin ni del mercat sencer, però són d'atac, d'exchange (retirades, fallides) o de reguladors, es guarden a part (noticies.alt_grups),
 #   agrupats amb les mateixes regles. MAI avisen ni es barregen amb els grups del bitcoin; quan s'obliden (72 h) van a l'historial amb
@@ -483,6 +493,12 @@ def text_noticia(g):
     peu = f"Confirmada per {len(fonts)} fonts independents" + (f' (i {mes} més)' if mes > 0 else '')
     if g.get('oficial'):
         peu = 'Font oficial (regulador)' + (f' · {len(fonts)} fonts' if len(fonts) > 1 else '')
+    try:
+        af = _afecta([f[1] for f in fonts])     # V1.3 (idea 505): mai fa caure l'avís
+    except Exception:
+        af = []
+    if af:
+        l.append('Afecta: ' + html.escape(', '.join(af)))
     l.append(f'<i>{peu}. Títols tal com els publiquen; només informa.</i>')
     return '\n'.join(l)
 

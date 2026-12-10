@@ -501,5 +501,46 @@ class AltresCriptos(unittest.TestCase):
             shutil.rmtree(carpeta, ignore_errors=True)
 
 
+class Afecta505(unittest.TestCase):
+    """V1.3 (idea 505): la línia «Afecta: …» als avisos de notícies."""
+    def _g(self, *titols):
+        return {'etiqueta': '🚨 Robatori o atac', 'oficial': False, 'fonts': {str(i): ['Font%d' % i, t, 'https://x/%d' % i] for i, t in enumerate(titols)}}
+
+    def test_linia_afecta(self):
+        t = V.text_noticia(self._g('Bybit hacked, $1.4B in ETH stolen', 'Bybit loses $1.4 billion in Ethereum hack', 'ETH slides after Bybit hack'))
+        self.assertIn('Afecta: ETH', t)
+        self.assertLess(t.index('Afecta:'), t.index('<i>'))
+
+    def test_sense_cripto_sense_linia(self):
+        self.assertNotIn('Afecta', V.text_noticia(self._g('Fed raises interest rates by 25 basis points', 'Powell speaks', 'FOMC decision')))
+
+    def test_si_afecta_falla_l_avis_surt(self):
+        vell = V._afecta
+        try:
+            V._afecta = lambda t: 1 / 0
+            t = V.text_noticia(self._g('Strategy buys 10,000 BTC'))
+            self.assertNotIn('Afecta', t)
+            self.assertIn('Strategy buys 10,000 BTC', t)
+        finally:
+            V._afecta = vell
+
+    def test_avisos_iguals_que_la_v1_2(self):
+        import importlib.util as iu
+        f12 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vigilant_temps_real_V1_2_abans.py')
+        if not os.path.exists(f12):
+            self.skipTest('la V1.2 de referència només és a la carpeta de proves del PC')
+        sp = iu.spec_from_file_location('V12', f12)
+        V12 = iu.module_from_spec(sp)
+        sp.loader.exec_module(V12)
+        est = Noticies._estat_inicial(self)
+        ll = {'Cointelegraph': [item('a', 'SEC sues Binance over unregistered securities')], 'Decrypt': [item('b', 'SEC sues Binance and CZ in federal court')],
+              'The Block': [item('c', 'Binance sued by SEC over securities violations')]}
+        r1 = V12.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), ARA, alt=True)
+        r2 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), ARA, alt=True)
+        self.assertEqual(r1, r2)
+        t1, t2 = V12.text_noticia(r1[0][0]), V.text_noticia(r2[0][0])
+        self.assertEqual(t2, t1)          # «Binance» és l'exchange, no el token BNB: cap línia, text idèntic
+
+
 if __name__ == '__main__':
     unittest.main()

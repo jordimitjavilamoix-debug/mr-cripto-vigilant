@@ -1,0 +1,2894 @@
+{
+"que_es": "Criptos conegudes per marcar «Afecta: TICKER» als avisos (idea 505). Rànquing PÚBLIC de CoinGecko per capitalització (les 300 primeres), no és cap cartera ni llista de ningú. Regles d'homònims ja aplicades (ticker: lliure / $ / cap; noms comuns: només amb paraula de projecte).",
+"data_ranquing": "2026-12-10",
+"projecte": "(?:Finance|Network|Chain|Labs?|DAO|Foundation|Protocol|Swap|Wallet|Token|Fi)\\b",
+"criptos": [
+{
+"s": "BTC",
+"rang": 1,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bitcoin",
+"comu": false
+}
+]
+},
+{
+"s": "ETH",
+"rang": 2,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ether",
+"comu": false
+},
+{
+"n": "Ethereum",
+"comu": false
+}
+]
+},
+{
+"s": "USDT",
+"rang": 3,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Tether",
+"comu": true
+}
+]
+},
+{
+"s": "USDC",
+"rang": 4,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USDC",
+"comu": false
+}
+]
+},
+{
+"s": "BNB",
+"rang": 5,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Binance Coin",
+"comu": false
+},
+{
+"n": "BNB",
+"comu": true
+}
+]
+},
+{
+"s": "XRP",
+"rang": 6,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ripple",
+"comu": false
+},
+{
+"n": "XRP",
+"comu": true
+}
+]
+},
+{
+"s": "SOL",
+"rang": 7,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Solana",
+"comu": false
+}
+]
+},
+{
+"s": "TRX",
+"rang": 9,
+"ticker": "lliure",
+"noms": [
+{
+"n": "TRON",
+"comu": false
+}
+]
+},
+{
+"s": "HYPE",
+"rang": 10,
+"ticker": "$",
+"noms": [
+{
+"n": "Hyperliquid",
+"comu": false
+}
+]
+},
+{
+"s": "ZEC",
+"rang": 11,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Zcash",
+"comu": false
+}
+]
+},
+{
+"s": "LEO",
+"rang": 12,
+"ticker": "lliure",
+"noms": [
+{
+"n": "LEO",
+"comu": true
+},
+{
+"n": "LEO",
+"comu": true
+}
+]
+},
+{
+"s": "DOGE",
+"rang": 13,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Dogecoin",
+"comu": false
+}
+]
+},
+{
+"s": "USDS",
+"rang": 14,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USDS",
+"comu": false
+}
+]
+},
+{
+"s": "XMR",
+"rang": 15,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Monero",
+"comu": false
+}
+]
+},
+{
+"s": "WBT",
+"rang": 16,
+"ticker": "lliure",
+"noms": [
+{
+"n": "WhiteBIT Coin",
+"comu": false
+},
+{
+"n": "WhiteBIT",
+"comu": false
+}
+]
+},
+{
+"s": "LINK",
+"rang": 17,
+"ticker": "$",
+"noms": [
+{
+"n": "Chainlink",
+"comu": false
+}
+]
+},
+{
+"s": "ADA",
+"rang": 18,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Cardano",
+"comu": false
+}
+]
+},
+{
+"s": "USDE",
+"rang": 19,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ethena USDe",
+"comu": false
+}
+]
+},
+{
+"s": "XLM",
+"rang": 20,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Stellar",
+"comu": true
+}
+]
+},
+{
+"s": "DAI",
+"rang": 21,
+"ticker": "$",
+"noms": [
+{
+"n": "Dai",
+"comu": true
+}
+]
+},
+{
+"s": "BCH",
+"rang": 22,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bitcoin Cash",
+"comu": false
+}
+]
+},
+{
+"s": "NEAR",
+"rang": 23,
+"ticker": "$",
+"noms": [
+{
+"n": "NEAR Protocol",
+"comu": false
+}
+]
+},
+{
+"s": "XAUT",
+"rang": 24,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Tether Gold",
+"comu": true
+}
+]
+},
+{
+"s": "RLUSD",
+"rang": 25,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ripple USD",
+"comu": false
+}
+]
+},
+{
+"s": "CC",
+"rang": 26,
+"ticker": "cap",
+"noms": [
+{
+"n": "Canton",
+"comu": true
+}
+]
+},
+{
+"s": "LTC",
+"rang": 27,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Litecoin",
+"comu": false
+}
+]
+},
+{
+"s": "AVAX",
+"rang": 28,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Avalanche",
+"comu": true
+}
+]
+},
+{
+"s": "USDG",
+"rang": 29,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Global Dollar",
+"comu": true
+}
+]
+},
+{
+"s": "SUI",
+"rang": 30,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Sui",
+"comu": true
+}
+]
+},
+{
+"s": "PYUSD",
+"rang": 30,
+"ticker": "lliure",
+"noms": [
+{
+"n": "PayPal USD",
+"comu": false
+}
+]
+},
+{
+"s": "UNI",
+"rang": 32,
+"ticker": "$",
+"noms": [
+{
+"n": "Uniswap",
+"comu": false
+}
+]
+},
+{
+"s": "USDY",
+"rang": 33,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ondo US Dollar Yield",
+"comu": false
+}
+]
+},
+{
+"s": "GRAM",
+"rang": 35,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Gram (prev. Toncoin)",
+"comu": false
+},
+{
+"n": "Gram prev Toncoin",
+"comu": false
+},
+{
+"n": "Gram",
+"comu": true
+},
+{
+"n": "Toncoin",
+"comu": false
+}
+]
+},
+{
+"s": "USYC",
+"rang": 36,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Circle USYC",
+"comu": false
+}
+]
+},
+{
+"s": "HBAR",
+"rang": 37,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Hedera",
+"comu": false
+}
+]
+},
+{
+"s": "USD1",
+"rang": 38,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USD1",
+"comu": false
+}
+]
+},
+{
+"s": "SHIB",
+"rang": 40,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Shiba Inu",
+"comu": false
+}
+]
+},
+{
+"s": "CRO",
+"rang": 41,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Cronos",
+"comu": false
+}
+]
+},
+{
+"s": "QNT",
+"rang": 43,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Quant",
+"comu": true
+}
+]
+},
+{
+"s": "TAO",
+"rang": 44,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bittensor",
+"comu": false
+}
+]
+},
+{
+"s": "OKB",
+"rang": 45,
+"ticker": "lliure",
+"noms": [
+{
+"n": "OKB",
+"comu": true
+}
+]
+},
+{
+"s": "PAXG",
+"rang": 45,
+"ticker": "lliure",
+"noms": [
+{
+"n": "PAX Gold",
+"comu": false
+}
+]
+},
+{
+"s": "U",
+"rang": 46,
+"ticker": "cap",
+"noms": [
+{
+"n": "United Stables",
+"comu": true
+}
+]
+},
+{
+"s": "PEPE",
+"rang": 47,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pepe",
+"comu": false
+}
+]
+},
+{
+"s": "OUSD",
+"rang": 48,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Open USD",
+"comu": true
+}
+]
+},
+{
+"s": "BTW",
+"rang": 49,
+"ticker": "cap",
+"noms": [
+{
+"n": "Bitway",
+"comu": false
+}
+]
+},
+{
+"s": "USDF",
+"rang": 50,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Falcon USD",
+"comu": false
+}
+]
+},
+{
+"s": "AAVE",
+"rang": 51,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aave",
+"comu": false
+}
+]
+},
+{
+"s": "USDD",
+"rang": 52,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USDD",
+"comu": false
+}
+]
+},
+{
+"s": "ENA",
+"rang": 53,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ethena",
+"comu": false
+}
+]
+},
+{
+"s": "BFUSD",
+"rang": 54,
+"ticker": "lliure",
+"noms": [
+{
+"n": "BFUSD",
+"comu": false
+}
+]
+},
+{
+"s": "M",
+"rang": 55,
+"ticker": "cap",
+"noms": [
+{
+"n": "MemeCore",
+"comu": false
+}
+]
+},
+{
+"s": "VVV",
+"rang": 56,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Venice Token",
+"comu": false
+},
+{
+"n": "Venice",
+"comu": true
+}
+]
+},
+{
+"s": "PIEVERSE",
+"rang": 57,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pieverse",
+"comu": false
+}
+]
+},
+{
+"s": "RAIN",
+"rang": 58,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "HTX",
+"rang": 59,
+"ticker": "lliure",
+"noms": [
+{
+"n": "HTX",
+"comu": true
+},
+{
+"n": "HTX",
+"comu": true
+}
+]
+},
+{
+"s": "JST",
+"rang": 60,
+"ticker": "lliure",
+"noms": [
+{
+"n": "JUST",
+"comu": true
+}
+]
+},
+{
+"s": "ONDO",
+"rang": 61,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ondo",
+"comu": false
+}
+]
+},
+{
+"s": "SKY",
+"rang": 62,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "ASTER",
+"rang": 63,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aster",
+"comu": true
+}
+]
+},
+{
+"s": "USDGO",
+"rang": 64,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USDGO",
+"comu": false
+}
+]
+},
+{
+"s": "DOT",
+"rang": 66,
+"ticker": "$",
+"noms": [
+{
+"n": "Polkadot",
+"comu": false
+}
+]
+},
+{
+"s": "BGB",
+"rang": 66,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bitget Token",
+"comu": false
+},
+{
+"n": "Bitget",
+"comu": false
+}
+]
+},
+{
+"s": "MORPHO",
+"rang": 67,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Morpho",
+"comu": false
+}
+]
+},
+{
+"s": "ICP",
+"rang": 68,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Internet Computer",
+"comu": true
+}
+]
+},
+{
+"s": "PUMP",
+"rang": 69,
+"ticker": "cap",
+"noms": [
+{
+"n": "Pump.fun",
+"comu": false
+}
+]
+},
+{
+"s": "MNT",
+"rang": 70,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Mantle",
+"comu": true
+}
+]
+},
+{
+"s": "ALGO",
+"rang": 71,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Algorand",
+"comu": false
+}
+]
+},
+{
+"s": "WLD",
+"rang": 73,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Worldcoin",
+"comu": false
+}
+]
+},
+{
+"s": "GHO",
+"rang": 74,
+"ticker": "lliure",
+"noms": [
+{
+"n": "GHO",
+"comu": true
+}
+]
+},
+{
+"s": "ETC",
+"rang": 75,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ethereum Classic",
+"comu": false
+}
+]
+},
+{
+"s": "NIGHT",
+"rang": 76,
+"ticker": "$",
+"noms": [
+{
+"n": "Midnight",
+"comu": true
+}
+]
+},
+{
+"s": "GT",
+"rang": 77,
+"ticker": "cap",
+"noms": [
+{
+"n": "Gate",
+"comu": true
+}
+]
+},
+{
+"s": "KAS",
+"rang": 78,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kaspa",
+"comu": false
+}
+]
+},
+{
+"s": "ARB",
+"rang": 78,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Arbitrum",
+"comu": false
+}
+]
+},
+{
+"s": "SOFID",
+"rang": 80,
+"ticker": "lliure",
+"noms": [
+{
+"n": "SoFiUSD",
+"comu": false
+}
+]
+},
+{
+"s": "JUP",
+"rang": 81,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Jupiter",
+"comu": true
+}
+]
+},
+{
+"s": "POL",
+"rang": 82,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Polygon",
+"comu": false
+},
+{
+"n": "MATIC",
+"comu": false
+},
+{
+"n": "POL (ex-MATIC)",
+"comu": false
+},
+{
+"n": "POL ex MATIC",
+"comu": false
+},
+{
+"n": "POL",
+"comu": true
+}
+]
+},
+{
+"s": "KCS",
+"rang": 83,
+"ticker": "lliure",
+"noms": [
+{
+"n": "KuCoin",
+"comu": false
+}
+]
+},
+{
+"s": "RENDER",
+"rang": 84,
+"ticker": "$",
+"noms": [
+{
+"n": "Render",
+"comu": true
+}
+]
+},
+{
+"s": "PEARL",
+"rang": 86,
+"ticker": "$",
+"noms": [
+{
+"n": "Pearl",
+"comu": true
+}
+]
+},
+{
+"s": "PI",
+"rang": 87,
+"ticker": "cap",
+"noms": [
+{
+"n": "Pi",
+"comu": true
+},
+{
+"n": "Pi",
+"comu": true
+}
+]
+},
+{
+"s": "ATOM",
+"rang": 88,
+"ticker": "$",
+"noms": [
+{
+"n": "Cosmos Hub",
+"comu": false
+}
+]
+},
+{
+"s": "NEXO",
+"rang": 88,
+"ticker": "lliure",
+"noms": [
+{
+"n": "NEXO",
+"comu": false
+}
+]
+},
+{
+"s": "USD0",
+"rang": 90,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Usual USD",
+"comu": false
+}
+]
+},
+{
+"s": "BDX",
+"rang": 91,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Beldex",
+"comu": false
+}
+]
+},
+{
+"s": "INJ",
+"rang": 92,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Injective",
+"comu": false
+}
+]
+},
+{
+"s": "EURC",
+"rang": 93,
+"ticker": "lliure",
+"noms": [
+{
+"n": "EURC",
+"comu": false
+}
+]
+},
+{
+"s": "TUSD",
+"rang": 94,
+"ticker": "lliure",
+"noms": [
+{
+"n": "TrueUSD",
+"comu": false
+}
+]
+},
+{
+"s": "LIT",
+"rang": 96,
+"ticker": "$",
+"noms": [
+{
+"n": "Lighter",
+"comu": true
+}
+]
+},
+{
+"s": "币安人生",
+"rang": 97,
+"ticker": "cap",
+"noms": [
+{
+"n": "币安人生 (BinanceLife)",
+"comu": false
+},
+{
+"n": "币安人生 BinanceLife",
+"comu": false
+},
+{
+"n": "币安人生",
+"comu": true
+}
+]
+},
+{
+"s": "XDC",
+"rang": 98,
+"ticker": "lliure",
+"noms": [
+{
+"n": "XDC",
+"comu": true
+},
+{
+"n": "XDC",
+"comu": true
+}
+]
+},
+{
+"s": "ZRO",
+"rang": 99,
+"ticker": "lliure",
+"noms": [
+{
+"n": "LayerZero",
+"comu": false
+}
+]
+},
+{
+"s": "CAKE",
+"rang": 100,
+"ticker": "$",
+"noms": [
+{
+"n": "PancakeSwap",
+"comu": false
+}
+]
+},
+{
+"s": "HASH",
+"rang": 101,
+"ticker": "$",
+"noms": [
+{
+"n": "Provenance Blockchain",
+"comu": false
+},
+{
+"n": "Provenance",
+"comu": false
+}
+]
+},
+{
+"s": "STX",
+"rang": 102,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Stacks",
+"comu": true
+}
+]
+},
+{
+"s": "DASH",
+"rang": 103,
+"ticker": "$",
+"noms": [
+{
+"n": "Dash",
+"comu": true
+}
+]
+},
+{
+"s": "FLR",
+"rang": 104,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Flare",
+"comu": true
+}
+]
+},
+{
+"s": "ETHFI",
+"rang": 105,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ether.fi",
+"comu": false
+}
+]
+},
+{
+"s": "VET",
+"rang": 106,
+"ticker": "$",
+"noms": [
+{
+"n": "VeChain",
+"comu": false
+}
+]
+},
+{
+"s": "FIL",
+"rang": 107,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Filecoin",
+"comu": false
+}
+]
+},
+{
+"s": "BTT",
+"rang": 109,
+"ticker": "lliure",
+"noms": [
+{
+"n": "BitTorrent",
+"comu": false
+}
+]
+},
+{
+"s": "STRK",
+"rang": 110,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Starknet",
+"comu": false
+}
+]
+},
+{
+"s": "KAU",
+"rang": 110,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kinesis Gold",
+"comu": false
+}
+]
+},
+{
+"s": "PYTH",
+"rang": 111,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pyth Network",
+"comu": false
+},
+{
+"n": "Pyth",
+"comu": false
+}
+]
+},
+{
+"s": "DRV",
+"rang": 112,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Derive",
+"comu": true
+}
+]
+},
+{
+"s": "RAY",
+"rang": 113,
+"ticker": "$",
+"noms": [
+{
+"n": "Raydium",
+"comu": false
+}
+]
+},
+{
+"s": "APT",
+"rang": 114,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aptos",
+"comu": false
+}
+]
+},
+{
+"s": "APEPE",
+"rang": 115,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ape and Pepe",
+"comu": false
+}
+]
+},
+{
+"s": "BSV",
+"rang": 117,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bitcoin SV",
+"comu": false
+}
+]
+},
+{
+"s": "REUSD",
+"rang": 118,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Re Protocol reUSD",
+"comu": false
+}
+]
+},
+{
+"s": "STABLE",
+"rang": 119,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "YLDS",
+"rang": 121,
+"ticker": "lliure",
+"noms": [
+{
+"n": "YLDS",
+"comu": false
+}
+]
+},
+{
+"s": "AERO",
+"rang": 122,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aero",
+"comu": true
+}
+]
+},
+{
+"s": "KITE",
+"rang": 123,
+"ticker": "$",
+"noms": [
+{
+"n": "Kite",
+"comu": true
+}
+]
+},
+{
+"s": "APXUSD",
+"rang": 124,
+"ticker": "lliure",
+"noms": [
+{
+"n": "apxUSD",
+"comu": false
+}
+]
+},
+{
+"s": "FDUSD",
+"rang": 125,
+"ticker": "lliure",
+"noms": [
+{
+"n": "First Digital USD",
+"comu": false
+}
+]
+},
+{
+"s": "SUN",
+"rang": 126,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "TIA",
+"rang": 128,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Celestia",
+"comu": false
+}
+]
+},
+{
+"s": "SPX",
+"rang": 129,
+"ticker": "cap",
+"noms": [
+{
+"n": "SPX6900",
+"comu": false
+}
+]
+},
+{
+"s": "MGLO",
+"rang": 130,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Midas Fasanara Global Open",
+"comu": false
+}
+]
+},
+{
+"s": "TRUMP",
+"rang": 131,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "OHM",
+"rang": 133,
+"ticker": "$",
+"noms": [
+{
+"n": "Olympus",
+"comu": true
+}
+]
+},
+{
+"s": "XTZ",
+"rang": 134,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Tezos",
+"comu": false
+}
+]
+},
+{
+"s": "FRAX",
+"rang": 135,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Legacy Frax Dollar",
+"comu": false
+}
+]
+},
+{
+"s": "USAT",
+"rang": 136,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USAT",
+"comu": false
+}
+]
+},
+{
+"s": "LUNC",
+"rang": 138,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Terra Luna Classic",
+"comu": false
+}
+]
+},
+{
+"s": "UB",
+"rang": 139,
+"ticker": "$",
+"noms": [
+{
+"n": "Unibase",
+"comu": false
+}
+]
+},
+{
+"s": "CRV",
+"rang": 140,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Curve",
+"comu": true
+},
+{
+"n": "Curve",
+"comu": true
+}
+]
+},
+{
+"s": "SEI",
+"rang": 141,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Sei",
+"comu": true
+}
+]
+},
+{
+"s": "PENGU",
+"rang": 141,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pudgy Penguins",
+"comu": false
+}
+]
+},
+{
+"s": "WLFI",
+"rang": 143,
+"ticker": "lliure",
+"noms": [
+{
+"n": "World Liberty Financial",
+"comu": false
+}
+]
+},
+{
+"s": "BTSE",
+"rang": 144,
+"ticker": "lliure",
+"noms": [
+{
+"n": "BTSE Token",
+"comu": false
+},
+{
+"n": "BTSE",
+"comu": false
+}
+]
+},
+{
+"s": "GRASS",
+"rang": 145,
+"ticker": "$",
+"noms": [
+{
+"n": "Grass",
+"comu": true
+}
+]
+},
+{
+"s": "OZO",
+"rang": 146,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ozone Chain",
+"comu": false
+},
+{
+"n": "Ozone",
+"comu": true
+}
+]
+},
+{
+"s": "GNO",
+"rang": 147,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Gnosis",
+"comu": false
+}
+]
+},
+{
+"s": "BEAM",
+"rang": 148,
+"ticker": "$",
+"noms": [
+{
+"n": "Beam",
+"comu": true
+}
+]
+},
+{
+"s": "FET",
+"rang": 149,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Artificial Superintelligence Alliance",
+"comu": false
+}
+]
+},
+{
+"s": "MON",
+"rang": 150,
+"ticker": "$",
+"noms": [
+{
+"n": "Monad",
+"comu": false
+}
+]
+},
+{
+"s": "FF",
+"rang": 150,
+"ticker": "$",
+"noms": [
+{
+"n": "Falcon Finance",
+"comu": false
+},
+{
+"n": "Falcon",
+"comu": true
+}
+]
+},
+{
+"s": "EURCV",
+"rang": 152,
+"ticker": "lliure",
+"noms": [
+{
+"n": "EUR CoinVertible",
+"comu": false
+}
+]
+},
+{
+"s": "USX",
+"rang": 153,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USX",
+"comu": true
+}
+]
+},
+{
+"s": "VIRTUAL",
+"rang": 155,
+"ticker": "$",
+"noms": [
+{
+"n": "Virtuals Protocol",
+"comu": false
+},
+{
+"n": "Virtuals",
+"comu": false
+}
+]
+},
+{
+"s": "KAG",
+"rang": 156,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kinesis Silver",
+"comu": false
+}
+]
+},
+{
+"s": "PENDLE",
+"rang": 157,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pendle",
+"comu": false
+}
+]
+},
+{
+"s": "SENT",
+"rang": 158,
+"ticker": "$",
+"noms": [
+{
+"n": "Sentient",
+"comu": true
+}
+]
+},
+{
+"s": "DCR",
+"rang": 159,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Decred",
+"comu": false
+}
+]
+},
+{
+"s": "BONK",
+"rang": 160,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Bonk",
+"comu": false
+}
+]
+},
+{
+"s": "NFT",
+"rang": 161,
+"ticker": "cap",
+"noms": [
+{
+"n": "AINFT",
+"comu": false
+}
+]
+},
+{
+"s": "GRT",
+"rang": 163,
+"ticker": "lliure",
+"noms": [
+{
+"n": "The Graph",
+"comu": true
+}
+]
+},
+{
+"s": "BP",
+"rang": 165,
+"ticker": "cap",
+"noms": [
+{
+"n": "Backpack",
+"comu": true
+}
+]
+},
+{
+"s": "LDO",
+"rang": 166,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Lido DAO",
+"comu": false
+},
+{
+"n": "Lido",
+"comu": false
+}
+]
+},
+{
+"s": "KAIA",
+"rang": 167,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kaia",
+"comu": false
+}
+]
+},
+{
+"s": "KOGE",
+"rang": 167,
+"ticker": "lliure",
+"noms": [
+{
+"n": "KOGE",
+"comu": false
+}
+]
+},
+{
+"s": "SHFL",
+"rang": 170,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Shuffle",
+"comu": true
+}
+]
+},
+{
+"s": "GUSD",
+"rang": 171,
+"ticker": "lliure",
+"noms": [
+{
+"n": "GUSD",
+"comu": false
+}
+]
+},
+{
+"s": "RUNE",
+"rang": 172,
+"ticker": "lliure",
+"noms": [
+{
+"n": "THORChain",
+"comu": false
+}
+]
+},
+{
+"s": "CFX",
+"rang": 172,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Conflux",
+"comu": false
+}
+]
+},
+{
+"s": "SOON",
+"rang": 173,
+"ticker": "$",
+"noms": [
+{
+"n": "SOON",
+"comu": true
+}
+]
+},
+{
+"s": "OP",
+"rang": 174,
+"ticker": "cap",
+"noms": [
+{
+"n": "Optimism",
+"comu": true
+}
+]
+},
+{
+"s": "CAP",
+"rang": 174,
+"ticker": "$",
+"noms": [
+{
+"n": "Cap",
+"comu": true
+}
+]
+},
+{
+"s": "AUSD",
+"rang": 175,
+"ticker": "lliure",
+"noms": [
+{
+"n": "AUSD",
+"comu": false
+}
+]
+},
+{
+"s": "JASMY",
+"rang": 176,
+"ticker": "lliure",
+"noms": [
+{
+"n": "JasmyCoin",
+"comu": false
+}
+]
+},
+{
+"s": "FLOKI",
+"rang": 178,
+"ticker": "lliure",
+"noms": [
+{
+"n": "FLOKI",
+"comu": false
+}
+]
+},
+{
+"s": "VSN",
+"rang": 179,
+"ticker": "lliure",
+"noms": []
+},
+{
+"s": "GEOD",
+"rang": 180,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Geodnet",
+"comu": false
+}
+]
+},
+{
+"s": "GOMINING",
+"rang": 182,
+"ticker": "lliure",
+"noms": [
+{
+"n": "GoMining Token",
+"comu": false
+},
+{
+"n": "GoMining",
+"comu": false
+}
+]
+},
+{
+"s": "ZBCN",
+"rang": 184,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Zebec Network",
+"comu": false
+},
+{
+"n": "Zebec",
+"comu": false
+}
+]
+},
+{
+"s": "MX",
+"rang": 185,
+"ticker": "cap",
+"noms": [
+{
+"n": "MX",
+"comu": true
+}
+]
+},
+{
+"s": "AR",
+"rang": 187,
+"ticker": "cap",
+"noms": [
+{
+"n": "Arweave",
+"comu": false
+}
+]
+},
+{
+"s": "O",
+"rang": 188,
+"ticker": "cap",
+"noms": [
+{
+"n": "o1.exchange",
+"comu": false
+}
+]
+},
+{
+"s": "CRVUSD",
+"rang": 190,
+"ticker": "lliure",
+"noms": [
+{
+"n": "crvUSD",
+"comu": false
+}
+]
+},
+{
+"s": "IOTA",
+"rang": 191,
+"ticker": "lliure",
+"noms": [
+{
+"n": "IOTA",
+"comu": false
+}
+]
+},
+{
+"s": "USDAI",
+"rang": 192,
+"ticker": "lliure",
+"noms": [
+{
+"n": "USDai",
+"comu": false
+}
+]
+},
+{
+"s": "JPYSC",
+"rang": 193,
+"ticker": "lliure",
+"noms": [
+{
+"n": "JPYSC",
+"comu": false
+}
+]
+},
+{
+"s": "XPL",
+"rang": 195,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Plasma",
+"comu": true
+}
+]
+},
+{
+"s": "Q",
+"rang": 195,
+"ticker": "cap",
+"noms": [
+{
+"n": "Quack AI",
+"comu": false
+}
+]
+},
+{
+"s": "QRL",
+"rang": 196,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Quantum Resistant Ledger",
+"comu": false
+}
+]
+},
+{
+"s": "CARDS",
+"rang": 197,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Collector Crypt",
+"comu": false
+}
+]
+},
+{
+"s": "AKT",
+"rang": 198,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Akash Network",
+"comu": false
+},
+{
+"n": "Akash",
+"comu": false
+}
+]
+},
+{
+"s": "BORG",
+"rang": 199,
+"ticker": "lliure",
+"noms": [
+{
+"n": "SwissBorg",
+"comu": false
+}
+]
+},
+{
+"s": "ENS",
+"rang": 201,
+"ticker": "$",
+"noms": [
+{
+"n": "Ethereum Name Service",
+"comu": false
+}
+]
+},
+{
+"s": "APYUSD",
+"rang": 202,
+"ticker": "lliure",
+"noms": [
+{
+"n": "apyUSD",
+"comu": false
+}
+]
+},
+{
+"s": "USDF",
+"rang": 203,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aster USDF",
+"comu": false
+}
+]
+},
+{
+"s": "KMNO",
+"rang": 204,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kamino",
+"comu": false
+}
+]
+},
+{
+"s": "THETA",
+"rang": 206,
+"ticker": "$",
+"noms": [
+{
+"n": "Theta",
+"comu": true
+},
+{
+"n": "Theta",
+"comu": true
+}
+]
+},
+{
+"s": "MWC",
+"rang": 207,
+"ticker": "lliure",
+"noms": [
+{
+"n": "MimbleWimbleCoin",
+"comu": false
+}
+]
+},
+{
+"s": "COCO",
+"rang": 208,
+"ticker": "lliure",
+"noms": [
+{
+"n": "coco",
+"comu": true
+}
+]
+},
+{
+"s": "WIF",
+"rang": 211,
+"ticker": "lliure",
+"noms": [
+{
+"n": "dogwifhat",
+"comu": false
+}
+]
+},
+{
+"s": "DGAI",
+"rang": 212,
+"ticker": "lliure",
+"noms": [
+{
+"n": "DGrid AI",
+"comu": false
+}
+]
+},
+{
+"s": "USD3",
+"rang": 213,
+"ticker": "lliure",
+"noms": [
+{
+"n": "3Jane USD3",
+"comu": false
+}
+]
+},
+{
+"s": "S",
+"rang": 215,
+"ticker": "cap",
+"noms": [
+{
+"n": "Sonic",
+"comu": true
+}
+]
+},
+{
+"s": "COMP",
+"rang": 215,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Compound",
+"comu": true
+}
+]
+},
+{
+"s": "AUTO",
+"rang": 216,
+"ticker": "$",
+"noms": [
+{
+"n": "Hastra AUTO",
+"comu": false
+}
+]
+},
+{
+"s": "XCN",
+"rang": 221,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Onyxcoin",
+"comu": false
+}
+]
+},
+{
+"s": "TWT",
+"rang": 222,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Trust Wallet",
+"comu": true
+}
+]
+},
+{
+"s": "RLB",
+"rang": 223,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Rollbit Coin",
+"comu": false
+},
+{
+"n": "Rollbit",
+"comu": false
+}
+]
+},
+{
+"s": "SOSO",
+"rang": 224,
+"ticker": "lliure",
+"noms": [
+{
+"n": "SoSoValue",
+"comu": false
+}
+]
+},
+{
+"s": "UUSD",
+"rang": 226,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Unity USD",
+"comu": false
+}
+]
+},
+{
+"s": "ZAMA",
+"rang": 228,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Zama",
+"comu": false
+}
+]
+},
+{
+"s": "MANA",
+"rang": 229,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Decentraland",
+"comu": false
+}
+]
+},
+{
+"s": "MET",
+"rang": 230,
+"ticker": "cap",
+"noms": [
+{
+"n": "Meteora",
+"comu": false
+}
+]
+},
+{
+"s": "NEO",
+"rang": 231,
+"ticker": "lliure",
+"noms": [
+{
+"n": "NEO",
+"comu": true
+}
+]
+},
+{
+"s": "BC",
+"rang": 232,
+"ticker": "$",
+"noms": [
+{
+"n": "BCGame Coin",
+"comu": false
+},
+{
+"n": "BCGame",
+"comu": false
+}
+]
+},
+{
+"s": "XEC",
+"rang": 233,
+"ticker": "lliure",
+"noms": [
+{
+"n": "eCash",
+"comu": false
+}
+]
+},
+{
+"s": "TRAC",
+"rang": 234,
+"ticker": "lliure",
+"noms": [
+{
+"n": "OriginTrail",
+"comu": false
+}
+]
+},
+{
+"s": "GENIUS",
+"rang": 235,
+"ticker": "$",
+"noms": []
+},
+{
+"s": "PROM",
+"rang": 236,
+"ticker": "$",
+"noms": [
+{
+"n": "Prom",
+"comu": true
+}
+]
+},
+{
+"s": "AXS",
+"rang": 237,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Axie Infinity",
+"comu": false
+}
+]
+},
+{
+"s": "A",
+"rang": 238,
+"ticker": "cap",
+"noms": [
+{
+"n": "Vaulta",
+"comu": false
+}
+]
+},
+{
+"s": "PONS",
+"rang": 239,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Pons",
+"comu": true
+}
+]
+},
+{
+"s": "SYRUP",
+"rang": 241,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Maple",
+"comu": true
+},
+{
+"n": "Maple",
+"comu": true
+}
+]
+},
+{
+"s": "CHFAU",
+"rang": 242,
+"ticker": "lliure",
+"noms": [
+{
+"n": "AllUnity CHF",
+"comu": false
+}
+]
+},
+{
+"s": "B",
+"rang": 244,
+"ticker": "cap",
+"noms": [
+{
+"n": "BUILDon",
+"comu": false
+}
+]
+},
+{
+"s": "FLUID",
+"rang": 245,
+"ticker": "$",
+"noms": [
+{
+"n": "Fluid",
+"comu": true
+}
+]
+},
+{
+"s": "BAT",
+"rang": 246,
+"ticker": "$",
+"noms": [
+{
+"n": "Basic Attention",
+"comu": true
+}
+]
+},
+{
+"s": "YZY",
+"rang": 246,
+"ticker": "lliure",
+"noms": [
+{
+"n": "YZY",
+"comu": true
+}
+]
+},
+{
+"s": "ULTIMA",
+"rang": 247,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ultima",
+"comu": true
+}
+]
+},
+{
+"s": "JPYC",
+"rang": 248,
+"ticker": "lliure",
+"noms": [
+{
+"n": "JPY",
+"comu": true
+},
+{
+"n": "JPY",
+"comu": true
+}
+]
+},
+{
+"s": "OZA",
+"rang": 249,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Ozapay",
+"comu": false
+}
+]
+},
+{
+"s": "SAND",
+"rang": 250,
+"ticker": "$",
+"noms": [
+{
+"n": "The Sandbox",
+"comu": true
+}
+]
+},
+{
+"s": "USD.INFRA",
+"rang": 250,
+"ticker": "cap",
+"noms": [
+{
+"n": "USD.infra",
+"comu": false
+}
+]
+},
+{
+"s": "SN51",
+"rang": 253,
+"ticker": "lliure",
+"noms": [
+{
+"n": "lium",
+"comu": false
+}
+]
+},
+{
+"s": "DBR",
+"rang": 254,
+"ticker": "lliure",
+"noms": [
+{
+"n": "deBridge",
+"comu": false
+}
+]
+},
+{
+"s": "PROS",
+"rang": 255,
+"ticker": "$",
+"noms": [
+{
+"n": "Pharos",
+"comu": false
+}
+]
+},
+{
+"s": "JTO",
+"rang": 256,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Jito",
+"comu": false
+}
+]
+},
+{
+"s": "CVX",
+"rang": 260,
+"ticker": "cap",
+"noms": [
+{
+"n": "Convex Finance",
+"comu": false
+},
+{
+"n": "Convex",
+"comu": false
+}
+]
+},
+{
+"s": "AWE",
+"rang": 266,
+"ticker": "$",
+"noms": [
+{
+"n": "AWE",
+"comu": true
+},
+{
+"n": "AWE",
+"comu": true
+}
+]
+},
+{
+"s": "GLM",
+"rang": 267,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Golem",
+"comu": true
+}
+]
+},
+{
+"s": "RITUAL",
+"rang": 268,
+"ticker": "$",
+"noms": [
+{
+"n": "Ritual",
+"comu": true
+}
+]
+},
+{
+"s": "AIOZ",
+"rang": 269,
+"ticker": "lliure",
+"noms": [
+{
+"n": "AIOZ Network",
+"comu": false
+},
+{
+"n": "AIOZ",
+"comu": false
+}
+]
+},
+{
+"s": "BR",
+"rang": 271,
+"ticker": "$",
+"noms": [
+{
+"n": "Bedrock",
+"comu": true
+}
+]
+},
+{
+"s": "GMX",
+"rang": 274,
+"ticker": "lliure",
+"noms": [
+{
+"n": "GMX",
+"comu": true
+}
+]
+},
+{
+"s": "CHZ",
+"rang": 277,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Chiliz",
+"comu": false
+}
+]
+},
+{
+"s": "LISUSD",
+"rang": 278,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Lista USD",
+"comu": false
+}
+]
+},
+{
+"s": "KNTQ",
+"rang": 282,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Kinetiq",
+"comu": false
+}
+]
+},
+{
+"s": "2Z",
+"rang": 282,
+"ticker": "$",
+"noms": [
+{
+"n": "DoubleZero",
+"comu": false
+}
+]
+},
+{
+"s": "SFP",
+"rang": 289,
+"ticker": "lliure",
+"noms": [
+{
+"n": "SafePal",
+"comu": false
+}
+]
+},
+{
+"s": "1INCH",
+"rang": 290,
+"ticker": "lliure",
+"noms": [
+{
+"n": "1INCH",
+"comu": false
+}
+]
+},
+{
+"s": "EIGEN",
+"rang": 291,
+"ticker": "lliure",
+"noms": [
+{
+"n": "EigenCloud (prev. EigenLayer)",
+"comu": false
+},
+{
+"n": "EigenCloud prev EigenLayer",
+"comu": false
+},
+{
+"n": "EigenCloud",
+"comu": false
+},
+{
+"n": "EigenLayer",
+"comu": false
+}
+]
+},
+{
+"s": "BRZ",
+"rang": 291,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Brazilian Digital",
+"comu": false
+}
+]
+},
+{
+"s": "ESP",
+"rang": 293,
+"ticker": "cap",
+"noms": [
+{
+"n": "Espresso",
+"comu": true
+}
+]
+},
+{
+"s": "ICNT",
+"rang": 294,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Impossible Cloud Network Token",
+"comu": false
+},
+{
+"n": "Impossible Cloud",
+"comu": false
+}
+]
+},
+{
+"s": "AERO",
+"rang": 297,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Aerodrome Finance",
+"comu": false
+},
+{
+"n": "Aerodrome",
+"comu": false
+}
+]
+},
+{
+"s": "DIEM",
+"rang": 297,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Diem",
+"comu": false
+}
+]
+},
+{
+"s": "ZK",
+"rang": 298,
+"ticker": "cap",
+"noms": [
+{
+"n": "ZKsync",
+"comu": false
+}
+]
+},
+{
+"s": "NXM",
+"rang": 298,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Nexus Mutual",
+"comu": false
+}
+]
+},
+{
+"s": "SNX",
+"rang": 299,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Synthetix",
+"comu": false
+}
+]
+},
+{
+"s": "TAG",
+"rang": 299,
+"ticker": "$",
+"noms": [
+{
+"n": "TAGGER",
+"comu": false
+}
+]
+},
+{
+"s": "SKR",
+"rang": 300,
+"ticker": "lliure",
+"noms": [
+{
+"n": "Seeker",
+"comu": true
+}
+]
+}
+]
+}
