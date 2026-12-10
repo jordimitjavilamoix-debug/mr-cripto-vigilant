@@ -45,7 +45,11 @@ try:
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.1 · 9.12.2026'
+VERSIO = 'vigilant_temps_real V1.2 · 10.12.2026'
+# V1.2 (10.12.2026, idea 504, carril 7b, protocol 4b54391e): ALTRES CRIPTOS. Els títols que fins ara es llençaven NOMÉS perquè no parlen del
+#   bitcoin ni del mercat sencer, però són d'atac, d'exchange (retirades, fallides) o de reguladors, es guarden a part (noticies.alt_grups),
+#   agrupats amb les mateixes regles. MAI avisen ni es barregen amb els grups del bitcoin; quan s'obliden (72 h) van a l'historial amb
+#   «abast: altres». 0 crides de més; avisos, llindars i silenci iguals. Cap llista de criptos de ningú: només les paraules dels títols.
 # V1.1 (9.12.2026, idea 406 pas 1, protocol 26e87de9): HISTORIAL D'ESDEVENIMENTS. Cada grup de notícies que s'oblida (72 h) es desa
 #   abans, amb l'estat final, a historial/esdeveniments_<AAAA-MM>.jsonl (una línia per grup, només s'hi afegeix) a la branca vigilant-estat.
 #   0 crides de més. Ho llegirà l'estudi d'esdeveniments del pas 8 (robatoris, reguladors, exchanges…) quan hi hagi ≥ 3 mesos de dades.
@@ -53,6 +57,8 @@ MADRID = ZoneInfo('Europe/Madrid')
 UA = {'User-Agent': 'Mozilla/5.0 (MR-CRIPTO vigilant; lectura publica)'}
 FITXER_ESTAT = 'estat_vigilant.json'
 CARPETA_HISTORIAL = 'historial'
+TIPUS_ALT = ('robatori', 'exchange', 'regulador')   # V1.2: els tipus que es guarden de les altres criptos
+MAX_ALT_GRUPS = 300      # V1.2: com a molt 300 grups d'altres criptos a l'estat; els més vells passen abans a l'historial (no es perd res)
 MAX_PER_VOLTA = 6        # com a molt 6 missatges cada 5 minuts; la resta, a la volta següent (mai una allau)
 
 # ------------------------------------------------------------------ A) moviment fort del bitcoin
@@ -290,6 +296,18 @@ def classifica(titol, oficial=False):
     return None
 
 
+def classifica_alt(titol, oficial=False):
+    """V1.2 (idea 504): (tipus, etiqueta) d'un títol que classifica() llença perquè no parla del bitcoin ni del mercat, si és d'atac,
+    d'exchange o de reguladors. Mai per als oficials (la SEC i la CFTC ja tenen el seu camí) ni per al soroll. Si no, None."""
+    t = titol.lower()
+    if oficial or re.search(SOROLL, t) or classifica(titol, oficial) is not None:
+        return None
+    for k, etiqueta, rx in TIPUS:
+        if k in TIPUS_ALT and re.search(rx, t):
+            return k, etiqueta
+    return None
+
+
 OFICIAL_IMPORTANT = r"\b(bitcoin|btc|etf|etfs|etp|exchange-traded|stablecoin\w*|approv\w*|rule|rules|rulemaking|framework|custody|market structure|guidance|exemption)\b"
 OFICIAL_RUTINA = r"\b(fraud\w*|scheme|scam\w*|steal|stole|fake|ponzi|charges?|charged|settle\w*|sentenc\w*|complaint|litigation release)\b"
 
@@ -325,12 +343,20 @@ def mateixa_noticia(g, n):
     return g['tipus'] == n['tipus'] and any(_semblants(m, n) for m in g.get('membres') or [g])
 
 
-def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None):
+def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None, alt=False):
     """llegides = {nom_font: [(id, títol, enllaç, data)] o None si ha caigut}. Torna (avisos, estat_nou).
     V1.1: si `caducats` és una llista, s'hi afegeixen els grups que s'obliden en aquesta volta (amb l'estat final) per a l'historial.
-    estat_n = {'vistes': {font: {id: ts}}, 'grups': [ {tipus, prot, par, ts, fonts:{grup:[nom, títol, enllaç]}, avisat} ]}"""
+    estat_n = {'vistes': {font: {id: ts}}, 'grups': [ {tipus, prot, par, ts, fonts:{grup:[nom, títol, enllaç]}, avisat} ]}
+    V1.2: amb alt=True, també 'alt_grups' (atacs, exchanges i reguladors d'altres criptos): mai avisen. Sense alt, igual que la V1.1."""
     estat = {'vistes': {k: dict(v) for k, v in ((estat_n or {}).get('vistes') or {}).items()},
              'grups': [dict(g) for g in ((estat_n or {}).get('grups') or [])]}
+    if alt:
+        estat['alt_grups'] = [dict(g) for g in ((estat_n or {}).get('alt_grups') or [])]
+        for g in estat['alt_grups']:
+            g.setdefault('fonts', {})
+            g.setdefault('abast', 'altres')
+            g.setdefault('membres', [{'prot': g.get('prot', []), 'par': g.get('par', []), 'ts': g.get('ts', ara_ts)}])
+    noves_alt = []
     for g in estat['grups']:                   # estat d'una versió anterior o incomplet: valors per defecte, mai un KeyError
         g.setdefault('avisat', False)
         g.setdefault('oficial', False)
@@ -353,6 +379,11 @@ def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None):
             if ara_ts - ts > EDAT_MAX_H * 3600 or ts - ara_ts > 3600:
                 continue
             c = classifica(titol, oficial=info[nom][2] == 'oficial')
+            if not c and alt:
+                ca = classifica_alt(titol, oficial=info[nom][2] == 'oficial')
+                if ca:
+                    noves_alt.append({'tipus': ca[0], 'etiqueta': ca[1], 'prot': sorted(protagonistes(titol)), 'par': sorted(paraules(titol)),
+                                      'ts': ts, 'font': nom, 'grup_font': info[nom][3], 'titol': titol, 'enllac': enll})
             if c:
                 noves.append({'tipus': c[0], 'etiqueta': c[1], 'prot': sorted(protagonistes(titol)), 'par': sorted(paraules(titol)),
                               'ts': ts, 'font': nom, 'grup_font': info[nom][3], 'oficial': info[nom][2] == 'oficial', 'titol': titol, 'enllac': enll})
@@ -364,6 +395,13 @@ def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None):
         g['fonts'].setdefault(n['grup_font'], [n['font'], n['titol'], n['enllac']])
         g['membres'].append({'prot': n['prot'], 'par': n['par'], 'ts': n['ts']})
         g['oficial'] = g['oficial'] or n['oficial']
+    for n in sorted(noves_alt, key=lambda x: x['ts']):     # V1.2: a part; mai es barregen amb els grups del bitcoin
+        g = next((g for g in estat['alt_grups'] if mateixa_noticia(g, n)), None)
+        if g is None:
+            g = {'tipus': n['tipus'], 'etiqueta': n['etiqueta'], 'ts': n['ts'], 'fonts': {}, 'avisat': False, 'oficial': False, 'membres': [], 'abast': 'altres'}
+            estat['alt_grups'].append(g)
+        g['fonts'].setdefault(n['grup_font'], [n['font'], n['titol'], n['enllac']])
+        g['membres'].append({'prot': n['prot'], 'par': n['par'], 'ts': n['ts']})
     # El grup NO es marca «avisat» aquí: ho fa main() quan Telegram l'ha rebut (un avís que falla es torna a provar a la volta següent).
     avisos = [g for g in estat['grups'] if not g['avisat'] and (len(g['fonts']) >= MIN_FONTS or (g['oficial'] and oficial_important(g)))]
     # oblidar el que és vell
@@ -372,6 +410,15 @@ def processa_noticies(estat_n, llegides, ara_ts, apren=True, caducats=None):
     if caducats is not None:                   # V1.1: abans d'oblidar-los, a l'historial
         caducats.extend(g for g in estat['grups'] if ara_ts - g['ts'] >= OBLIDA_H * 3600)
     estat['grups'] = [g for g in estat['grups'] if ara_ts - g['ts'] < OBLIDA_H * 3600]
+    if alt:                                    # V1.2: els d'altres criptos, igual (i com a molt MAX_ALT_GRUPS; els més vells, a l'historial)
+        vells = [g for g in estat['alt_grups'] if ara_ts - g['ts'] >= OBLIDA_H * 3600]
+        joves = sorted((g for g in estat['alt_grups'] if ara_ts - g['ts'] < OBLIDA_H * 3600), key=lambda g: g['ts'])
+        if len(joves) > MAX_ALT_GRUPS:
+            vells += joves[:len(joves) - MAX_ALT_GRUPS]
+            joves = joves[len(joves) - MAX_ALT_GRUPS:]
+        if caducats is not None:
+            caducats.extend(vells)
+        estat['alt_grups'] = joves
     return avisos, estat
 
 
@@ -382,7 +429,8 @@ def fitxa_historial(g):
     return {'data': datetime.fromtimestamp(g['ts'], timezone.utc).isoformat(timespec='seconds'), 'tipus': g.get('tipus'),
             'etiqueta': g.get('etiqueta'), 'n_fonts': len(fonts), 'fonts': [f[0] for f in fonts][:8],
             'titols': [f[1] for f in fonts][:5], 'enllacos': [f[2] for f in fonts][:5],
-            'oficial': bool(g.get('oficial')), 'avisat': bool(g.get('avisat')), 'protagonistes': prot}
+            'oficial': bool(g.get('oficial')), 'avisat': bool(g.get('avisat')), 'protagonistes': prot,
+            **({'abast': g['abast']} if g.get('abast') else {})}   # V1.2: només els d'altres criptos porten «abast»
 
 
 def desa_historial(carpeta, caducats):
@@ -520,7 +568,7 @@ def main():
         llegides = baixa_noticies()
         caigudes = [n for n, v in llegides.items() if v is None]
         print(f"[notícies] fonts que responen: {len(llegides) - len(caigudes)} de {len(llegides)}" + (f" (caigudes: {', '.join(caigudes)})" if caigudes else ''))
-        avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi, caducats=caducats)
+        avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi, caducats=caducats, alt=True)
         missatges += [(text_noticia(g), (lambda g=g: g.__setitem__('avisat', True))) for g in avisos]
         pend = [g for g in estat['noticies']['grups'] if not g['avisat'] and not any(g is x for x in avisos)]
         print(f"[notícies] grups oberts que encara no arriben a {MIN_FONTS} fonts: {len(pend)}")

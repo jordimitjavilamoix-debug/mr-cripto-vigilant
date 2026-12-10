@@ -380,5 +380,126 @@ class Historial(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.CARPETA, V.CARPETA_HISTORIAL)))
 
 
+class AltresCriptos(unittest.TestCase):
+    """V1.2 (idea 504, protocol 4b54391e): atacs, exchanges i reguladors d'altres criptos, a part (alt_grups). Mai avisen."""
+    ALT = 'Exploit in Aave drains $30M from lending pool'
+
+    def _ini(self):
+        return Noticies._estat_inicial(self)
+
+    def test_classifica_alt(self):
+        self.assertIsNone(V.classifica(self.ALT))                                   # avui es llençava
+        self.assertEqual(V.classifica_alt(self.ALT)[0], 'robatori')
+        self.assertEqual(V.classifica_alt('Upbit to delist Waves and Zilliqa tokens')[0], 'exchange')
+        self.assertEqual(V.classifica_alt('Ripple wins lawsuit as judge rules XRP sales legal')[0], 'regulador')
+        self.assertIsNone(V.classifica_alt('Crypto exchange Bybit hacked, $1.4B in ETH stolen'))   # ja és del mercat: camí normal
+        self.assertIsNone(V.classifica_alt('Solana announces partnership with Visa'))              # cap tipus
+        self.assertIsNone(V.classifica_alt('Aave price prediction: could an exploit hit?'))        # soroll
+        self.assertIsNone(V.classifica_alt('Solana ETF filing advances'))                           # ETF: no és dels tipus de la 504
+        self.assertIsNone(V.classifica_alt('SEC charges Aave founder with fraud', oficial=True))    # els oficials, mai
+
+    def test_alt_a_part_i_mai_avisa(self):
+        est = self._ini()
+        ll = {'Cointelegraph': [item('a1', self.ALT)], 'Decrypt': [item('a2', 'Aave exploit drains $30M from lending pool')],
+              'The Block': [item('a3', 'Exploit in Aave drains $30M, lending pool paused')]}
+        av, est2 = V.processa_noticies(est, ll, ARA, alt=True)
+        self.assertEqual(av, [])                                                     # 3 fonts i cap avís
+        self.assertEqual(est2['grups'], [])
+        self.assertEqual(len(est2['alt_grups']), 1)
+        self.assertEqual(len(est2['alt_grups'][0]['fonts']), 3)
+        self.assertEqual(est2['alt_grups'][0]['abast'], 'altres')
+        self.assertFalse(est2['alt_grups'][0]['avisat'])
+
+    def test_btc_igual_amb_i_sense_alt(self):
+        est = self._ini()
+        ll = {'Cointelegraph': [item('a', 'SEC sues Binance over unregistered securities'), item('x1', self.ALT)],
+              'Decrypt': [item('b', 'SEC sues Binance and CZ in federal court'), item('x2', 'Upbit to delist Waves token')],
+              'The Block': [item('c', 'Binance sued by SEC over securities violations')]}
+        a1, e1 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), ARA)
+        a2, e2 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), ARA, alt=True)
+        self.assertEqual(a1, a2)
+        self.assertEqual(len(a1), 1)
+        self.assertEqual(e1['grups'], e2['grups'])
+        self.assertEqual(e1['vistes'], e2['vistes'])
+        self.assertEqual(len(e2['alt_grups']), 2)
+        self.assertNotIn('alt_grups', e1)
+
+    def test_sense_alt_identic_a_la_v1_1(self):
+        import importlib.util as iu
+        f11 = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vigilant_temps_real_V1_1_abans.py')
+        if not os.path.exists(f11):
+            self.skipTest('la V1.1 de referència només és a la carpeta de proves del PC, no al repositori')
+        sp = iu.spec_from_file_location('V11', f11)
+        V11 = iu.module_from_spec(sp)
+        sp.loader.exec_module(V11)
+        est = self._ini()
+        ll = {'Cointelegraph': [item('a', 'SEC sues Binance over unregistered securities'), item('x1', self.ALT)],
+              'Decrypt': [item('b', 'Bybit hacked for $1.4 billion in crypto')]}
+        for t in (ARA, ARA + V.OBLIDA_H * 3600 + 60):
+            c1, c2 = [], []
+            r1 = V11.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), t, caducats=c1)
+            r2 = V.processa_noticies(copy.deepcopy(est), copy.deepcopy(ll), t, caducats=c2)
+            self.assertEqual(r1, r2)
+            self.assertEqual(c1, c2)
+
+    def test_alt_caduca_a_l_historial_amb_abast(self):
+        est = self._ini()
+        _, est = V.processa_noticies(est, {'Decrypt': [item('a', self.ALT)]}, ARA, alt=True)
+        cad = []
+        _, est2 = V.processa_noticies(est, {}, ARA + V.OBLIDA_H * 3600 + 60, caducats=cad, alt=True)
+        self.assertEqual(est2['alt_grups'], [])
+        self.assertEqual(len(cad), 1)
+        f = V.fitxa_historial(cad[0])
+        self.assertEqual(f['abast'], 'altres')
+        self.assertEqual(f['tipus'], 'robatori')
+        self.assertNotIn('abast', V.fitxa_historial({'tipus': 'etf', 'ts': ARA, 'fonts': {}, 'membres': []}))   # els del bitcoin, com la V1.1
+
+    def test_maxim_de_grups(self):
+        vell = V.MAX_ALT_GRUPS
+        try:
+            V.MAX_ALT_GRUPS = 2
+            est = self._ini()
+            ll = {'Decrypt': [item('a', 'Upbit to delist Waves token', hores=3), item('b', 'Exploit in Aave drains $30M', hores=2),
+                              item('c', 'Ripple wins lawsuit as judge rules', hores=1)]}
+            cad = []
+            _, est2 = V.processa_noticies(est, ll, ARA, caducats=cad, alt=True)
+            self.assertEqual(len(est2['alt_grups']), 2)
+            self.assertEqual(len(cad), 1)
+            self.assertIn('Waves', list(cad[0]['fonts'].values())[0][1])              # el més vell surt (a l'historial, no es perd)
+        finally:
+            V.MAX_ALT_GRUPS = vell
+
+    def test_main_desa_alt_i_no_envia_res(self):
+        """Revisió 7b (M5): main() de debò, amb 3 fonts d'un atac a una altra cripto: es desa a alt_grups i Telegram no rep res."""
+        carpeta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_prova_alt')
+        shutil.rmtree(carpeta, ignore_errors=True)
+        try:
+            V.desa_estat(carpeta, {'noticies': self._ini()})
+            ll = {'Cointelegraph': [item('a1', self.ALT)], 'Decrypt': [item('a2', 'Aave exploit drains $30M from lending pool')],
+                  'The Block': [item('a3', 'Exploit in Aave drains $30M, lending pool paused')]}
+            enviats = []
+            vell = (V.baixa_noticies, V.baixa_moviment, V.envia, sys.argv, V.datetime)
+
+            class _Data(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return datetime.fromtimestamp(ARA, tz or timezone.utc)
+            try:
+                V.baixa_noticies = lambda *a, **k: ll
+                V.baixa_moviment = lambda *a, **k: {}
+                V.envia = lambda text, silenci: enviats.append(text) or True
+                V.datetime = _Data
+                sys.argv = ['vigilant_temps_real.py', '--estat', carpeta]
+                V.main()
+            finally:
+                V.baixa_noticies, V.baixa_moviment, V.envia, sys.argv, V.datetime = vell
+            est = V.llegeix_estat(carpeta)
+            self.assertEqual(enviats, [])
+            self.assertEqual(len(est['noticies']['alt_grups']), 1)
+            self.assertEqual(est['noticies']['grups'], [])
+        finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
+
+
 if __name__ == '__main__':
     unittest.main()
