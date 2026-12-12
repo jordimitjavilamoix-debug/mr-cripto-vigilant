@@ -272,7 +272,7 @@
 "noms": [
 {
 "n": "Tether Gold",
-"comu": true
+"comu": false
 }
 ]
 },
@@ -1840,6 +1840,10 @@
 "rang": 174,
 "ticker": "cap",
 "noms": [
+{
+"n": "Optimism (OP)",
+"comu": false
+},
 {
 "n": "Optimism",
 "comu": true
