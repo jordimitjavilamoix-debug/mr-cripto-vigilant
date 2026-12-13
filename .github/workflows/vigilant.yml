@@ -58,6 +58,7 @@ jobs:
           python-version: '3.12'
 
       - name: Vigilar
+        timeout-minutes: 6      # V1.6: si s'encalla, encara es desa la memòria
         env:
           TELEGRAM_BOT_BITCOIN: ${{ secrets.TELEGRAM_BOT_BITCOIN }}
           TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
@@ -69,11 +70,12 @@ jobs:
           elif [ "${{ inputs.prova }}" = "true" ]; then
             python vigilant_temps_real.py --estat estat --prova-telegram
           else
-            python vigilant_temps_real.py --estat estat
+            # V1.6: una volta sencera i 4 de ràpides (una cada minut): alarma vermella i caiguda ràpida
+            python vigilant_temps_real.py --estat estat --bucle 4
           fi
 
       - name: Desar la memòria
-        if: ${{ inputs.simula != true }}
+        if: ${{ always() && inputs.simula != true }}      # V1.6: també si «Vigilar» falla, perquè un avís enviat no es repeteixi
         run: |
           cd estat
           git add estat_vigilant.json

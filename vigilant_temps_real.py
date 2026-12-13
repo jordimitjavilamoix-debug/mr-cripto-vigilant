@@ -45,6 +45,11 @@ try:
 except Exception:                                # el mòdul no hi és o falla: l'avís surt sense la línia
     def _afecta(titols):
         return []
+try:
+    import alarma                                # V1.6
+except Exception as _e:                          # si falla, el vigilant continua com la V1.5 i ho diu
+    alarma = None
+    print(f'[alarma] AVÍS: el mòdul no es pot carregar ({type(_e).__name__})')
 
 try:
     import truststore
@@ -52,7 +57,10 @@ try:
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.5 · 13.12.2026'
+VERSIO = 'vigilant_temps_real V1.6 · 13.12.2026'
+# V1.6 (13.12.2026, en Jordi: «Sí, fes-la»): ALARMA VERMELLA (alarma.py): catàstrofes amb UNA sola font («SENSE CONFIRMAR») i segon avís quan es
+#   confirma o es desmenteix, sempre amb so. Caiguda ràpida: -2 % en 5 minuts (espelmes d'1 minut; 12 cops l'any del 2024 al 2026). Amb --bucle N, N
+#   voltes ràpides d'un minut dins la mateixa execució: només el preu i els canals ràpids; la resta, un cop cada 5 minuts, com fins ara.
 # V1.5 (13.12.2026): crypto.news en lloc de Blockworks (el seu RSS és mort: l'última notícia té 340 dies). RSS, amb el seu canal oficial de
 #   Telegram de suplent. Amb l'historial del 6 al 10.12: 4 dels 6 avisos també els publicava, i n'hauria completat 1 (GameStop ven 3.858 BTC). Llindars iguals.
 # V1.3 (10.12.2026, idea 505, carril 7b; en Jordi, 10.12 09:20: «Qualsevol»): cada avís de notícia porta la línia «Afecta: BTC, ETH…» amb les criptos
@@ -152,6 +160,66 @@ def avalua_moviment(per_exch, estat_mov):
     return avisos, estat
 
 
+# V1.6: caiguda ràpida, amb espelmes d'1 minut dels mateixos 4 exchanges
+CAIGUDA_PCT, CAIGUDA_MIN = 2.0, 5
+CAIGUDA_REPOS_MIN = 180        # no es repeteix fins al cap de 3 hores, si no arriba al graó següent (-4 %, -6 %...)
+EXCHANGES_1M = [
+    ('Coinbase', 'https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60', _cb),
+    ('Kraken', 'https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1', _kr),
+    ('Bitstamp', 'https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=30', _bs),
+    ('Binance', 'https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=30', _bn),
+]
+
+
+def caiguda_exchange(espelmes, ara_ts):
+    """(canvi en % en 5 minuts, preu) d'un exchange, o None si la dada és vella o en falta."""
+    s = sorted({t: c for t, c in espelmes if c and c > 0}.items())
+    if not s or ara_ts - s[-1][0] > 4 * 60:
+        return None
+    t_ult, p = s[-1]
+    ant = min(s, key=lambda x: abs(x[0] - (t_ult - CAIGUDA_MIN * 60)))
+    if abs(ant[0] - (t_ult - CAIGUDA_MIN * 60)) > 60:
+        return None
+    return (p / ant[1] - 1) * 100, p
+
+
+def avalua_caiguda(per_exch, estat_c, ara_ts):
+    """Torna l'avís (dict) o None. Com els altres moviments: mediana (o el més prudent si només en responen 2) i 2 exchanges que el passen sols."""
+    vals = {e: d[0] for e, d in per_exch.items() if d}
+    if len(vals) < MIN_EXCH:
+        return None
+    med = statistics.median(vals.values()) if len(vals) >= 3 else max(vals.values())
+    grao = int(-med // CAIGUDA_PCT) if med < 0 else 0
+    while grao >= 1 and sum(1 for x in vals.values() if x <= -grao * CAIGUDA_PCT) < MIN_EXCH:
+        grao -= 1
+    ant = estat_c or {}
+    prev = int(ant.get('grao', 0)) if ara_ts - ant.get('ts', 0) < CAIGUDA_REPOS_MIN * 60 else 0
+    if grao < 1 or grao <= prev:
+        return None
+    return {'canvi': med, 'grao': grao, 'valors': vals, 'preu': statistics.median(d[1] for d in per_exch.values() if d), 'ts': ara_ts}
+
+
+def _baixa_caiguda(nom, url, parser, ara_ts):
+    try:
+        r = requests.get(url, headers=UA, timeout=TEMPS_CRIDA)
+        return caiguda_exchange(parser(r.json()), ara_ts) if r.status_code == 200 else None
+    except Exception as e:
+        print(f'[caiguda] {nom}: {type(e).__name__}')
+        return None
+
+
+def baixa_caiguda(ara_ts):
+    return en_paral_lel({n: (lambda n=n, u=u, p=p: _baixa_caiguda(n, u, p, ara_ts)) for n, u, p in EXCHANGES_1M})
+
+
+def text_caiguda(a):
+    return '\n'.join([f"🚨🔴 <b>BITCOIN {a['canvi']:+.1f} % en {CAIGUDA_MIN} minuts</b>".replace('.', ','),
+                      f"Preu ara: {fmt_usd(a['preu'])} (mediana de {len(a['valors'])} exchanges)",
+                      'Per exchange: ' + ' · '.join(f"{e} {v:+.1f} %".replace('.', ',') for e, v in sorted(a['valors'].items())),
+                      '<i>Caiguda ràpida. Encara no se sap el motiu: mira si arriba una alarma de notícies. De les 35 caigudes així del 2024 al 2026, en '
+                      'més de la meitat el preu era més alt una hora després. Només informa.</i>'])
+
+
 TEMPS_CRIDA = (5, 12)   # connectar, llegir (segons): totes les crides van en paral·lel i la feina sencera no passa del minut
 
 
@@ -215,6 +283,17 @@ FONTS = [
 SUPLENTS = {'CoinDesk': ('https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss'),
             'crypto.news': ('https://t.me/s/cryptodotnews', 'tme1')}     # V1.4: només es crida si la titular no respon o ve buida
 MIN_FONTS = 3
+# V1.6: canals públics de Telegram que es miren cada minut, només per a l'alarma vermella (provats el 13.12.2026). Mateix grup = mateixa font.
+FONTS_RAPIDES = [
+    ('Watcher.Guru', 'https://t.me/s/WatcherGuru', 'tme', 'watcherguru'),
+    ('CoinDesk', 'https://t.me/s/CoinDeskGlobal', 'tme1', 'coindesk'),
+    ('Cointelegraph', 'https://t.me/s/cointelegraph', 'tme1', 'cointelegraph'),
+    ('crypto.news', 'https://t.me/s/cryptodotnews', 'tme1', 'cryptodotnews'),
+    ('Decrypt', 'https://t.me/s/decryptnews', 'tme1', 'decrypt'),
+    ('Bitcoin Magazine', 'https://t.me/s/bitcoinmagazinetelegram', 'tme1', 'btcmagazine'),
+    ('Wu Blockchain', 'https://t.me/s/wublockchainenglish', 'tme1', 'wublockchain'),
+    ('FinancialJuice', 'https://t.me/s/financialjuice', 'tme1', 'financialjuice'),
+]
 EDAT_MAX_H = 6           # una notícia de més de 6 hores no avisa
 FINESTRA_GRUP_H = 12     # dues notícies només s'agrupen si són a menys de 12 hores
 OBLIDA_H = 72            # la memòria de notícies i grups dura 3 dies
@@ -498,6 +577,67 @@ def baixa_noticies():
     return en_paral_lel({nom: (lambda n=nom, u=url, t=tipus: _baixa_font(n, u, t)) for nom, url, tipus, _ in FONTS})
 
 
+def baixa_rapides():
+    return en_paral_lel({nom: (lambda n=nom, u=url, t=tipus: _baixa_una(n, u, t)) for nom, url, tipus, _ in FONTS_RAPIDES})
+
+
+def urgents_de(estat, ara_ts):
+    """Canals ràpids + caiguda de 5 minuts. Si els canals fallen del tot, el preu es mira igual."""
+    try:
+        ll = baixa_rapides()
+        print(f"[canals ràpids] responen {sum(1 for x in ll.values() if x)} de {len(FONTS_RAPIDES)}")
+        ent = entrades_alarma(ll, FONTS_RAPIDES)
+    except Exception as e:
+        print(f'[canals ràpids] ERROR {type(e).__name__}')
+        ent = []
+    return missatges_urgents(estat, ent, ara_ts)
+
+
+def entrades_alarma(llegides, llista):
+    """{nom: [(id, títol, enllaç, data)]} → [(grup, nom, id, títol, enllaç, ts)]; sense data no compta."""
+    grup = {f[0]: f[3] for f in llista}
+    return [(grup[nom], nom, gid, t, e, d.timestamp()) for nom, its in llegides.items() if its and nom in grup for gid, t, e, d in its if d is not None]
+
+
+def text_alarma(fase, g):
+    cap = {'sola': '🚨🚨 <b>ALARMA VERMELLA · SENSE CONFIRMAR</b>', 'confirmada': '🚨🚨🚨 <b>ALARMA VERMELLA · CONFIRMADA</b>',
+           'desmentida': '🟡 <b>ALARMA: un mitjà ho desmenteix</b>'}[fase]
+    fonts = [g['desment']] if fase == 'desmentida' else list(g['fonts'].values())[:4]
+    peu = {'sola': 'Només ho diu UN mitjà: pot ser fals o un compte piratejat. Arribarà un segon avís si un altre mitjà ho publica.',
+           'confirmada': f"Ho publiquen {len(g['fonts'])} mitjans independents.",
+           'desmentida': 'Llegeix-ho abans de fer res.'}[fase]
+    return '\n'.join([cap, html.escape(g['que'] + (f" ({' · '.join(g['clau'].split(':')[1:]).upper()})" if ':' in g['clau'] else ''))]
+                     + [f'• <a href="{html.escape(e, quote=True)}">{html.escape(t)}</a> ({html.escape(n)})' if e else f'• {html.escape(t)} ({html.escape(n)})' for n, t, e in fonts]
+                     + [f'<i>{peu} Només informa.</i>'])
+
+
+def missatges_urgents(estat, entrades, ara_ts):
+    """[(text, funció que el marca com a enviat)] de la caiguda ràpida i de l'alarma vermella. Mai fa caure la resta del vigilant."""
+    out = []
+    try:
+        per = baixa_caiguda(ara_ts)
+        print('[caiguda 5 min] ' + (' · '.join(f'{e} {d[0]:+.2f} %' for e, d in per.items() if d) or 'no disponible'))
+        c = avalua_caiguda(per, estat.get('caiguda'), ara_ts)
+        if c:
+            out.append((text_caiguda(c), lambda: estat.__setitem__('caiguda', {'grao': c['grao'], 'ts': ara_ts})))
+    except Exception as e:
+        print(f'[caiguda] ERROR {type(e).__name__}')
+    try:
+        if alarma:
+            avisos, estat['alarma'] = alarma.processa(estat.get('alarma'), entrades, ara_ts)
+            out += [(text_alarma(f, g), (lambda f=f, g=g: alarma.marca(f, g))) for f, g in avisos]
+    except Exception as e:
+        print(f'[alarma] ERROR {type(e).__name__}')
+    return out
+
+
+def envia_urgents(missatges, simula):
+    for m, marca in missatges:
+        print('--- URGENT ---\n' + m)
+        if not simula and envia(m, False):     # sempre amb so, també de nit
+            marca()
+
+
 def text_noticia(g):
     fonts = list(g['fonts'].values())
     l = [f"{g['etiqueta']} · <b>notícia important</b>"]
@@ -567,6 +707,7 @@ def main():
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument('--simula', action='store_true')
     ap.add_argument('--estat', default='estat')
+    ap.add_argument('--bucle', type=int, default=0, help='V1.6: voltes ràpides d\'un minut després de la volta sencera')
     ap.add_argument('--nomes', choices=['preu', 'noticies'])
     ap.add_argument('--hores', type=float, help='amb --diagnosi: edat màxima de les notícies (per defecte 6)')
     ap.add_argument('--prova-telegram', action='store_true')   # envia també un missatge curt de «en marxa» (per comprovar el bot)
@@ -575,6 +716,7 @@ def main():
     if os.environ.get('VIGILANT_ACTIU') == '0' and not a.simula:
         print('VIGILANT_ACTIU = 0: no es fa res')
         return 0
+    inici = time.monotonic()
     ara = datetime.now(timezone.utc)
     ara_ts = ara.timestamp()
     if a.diagnosi:
@@ -584,6 +726,8 @@ def main():
     estat = {} if a.diagnosi else llegeix_estat(a.estat)
     silenci = en_silenci(ara) or os.environ.get('TELEGRAM_SILENCI') == '1'
     print(VERSIO, ara.astimezone(MADRID).strftime('%d.%m.%Y %H:%M'), '(simulació)' if a.simula else '')
+    if not a.nomes and not a.diagnosi:         # V1.6: el més urgent, el primer de tot
+        envia_urgents(urgents_de(estat, ara_ts), a.simula)
     missatges = []   # (text, funció que desa a la memòria que ja s'ha avisat; només es crida si Telegram l'ha rebut)
     caducats = []    # V1.1: grups que s'obliden en aquesta volta → historial
     if a.nomes != 'noticies':
@@ -597,6 +741,12 @@ def main():
     if a.nomes != 'preu':
         llegides = baixa_noticies()
         caigudes = [n for n, v in llegides.items() if v is None]
+        if alarma and not a.nomes and not a.diagnosi:       # V1.6: els RSS, també per a l'alarma
+            try:
+                av, estat['alarma'] = alarma.processa(estat.get('alarma'), entrades_alarma(llegides, FONTS), ara_ts)
+                envia_urgents([(text_alarma(f, g), (lambda f=f, g=g: alarma.marca(f, g))) for f, g in av], a.simula)
+            except Exception as e:
+                print(f'[alarma] ERROR {type(e).__name__}')
         print(f"[notícies] fonts que responen: {len(llegides) - len(caigudes)} de {len(llegides)}" + (f" (caigudes: {', '.join(caigudes)})" if caigudes else ''))
         avisos, estat['noticies'] = processa_noticies(estat.get('noticies'), llegides, ara_ts, apren=not a.diagnosi, caducats=caducats, alt=True)
         missatges += [(text_noticia(g), (lambda g=g: g.__setitem__('avisat', True))) for g in avisos]
@@ -623,6 +773,13 @@ def main():
         if caducats:
             print(f'[historial] {n_h} de {len(caducats)} grups desats a {CARPETA_HISTORIAL}/')
         desa_estat(a.estat, estat)
+    for i in range(1, a.bucle + 1):            # V1.6: voltes ràpides, una cada minut des de l'inici
+        time.sleep(max(0, inici + 60 * i - time.monotonic()))
+        t = datetime.now(timezone.utc).timestamp()
+        print(f'[volta ràpida {i}]')
+        envia_urgents(urgents_de(estat, t), a.simula)
+        if not a.simula:
+            desa_estat(a.estat, estat)
     return 0
 
 

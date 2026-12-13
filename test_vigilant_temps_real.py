@@ -360,6 +360,7 @@ class Historial(unittest.TestCase):
             def now(cls, tz=None):
                 return datetime.fromtimestamp(ara_ts, tz or timezone.utc)
         try:
+            V.baixa_rapides = V.baixa_caiguda = lambda *a, **k: {}   # V1.6: sense xarxa
             V.baixa_noticies = lambda *a, **k: {}
             V.baixa_moviment = lambda *a, **k: {}
             V.datetime = _Data
@@ -485,6 +486,7 @@ class AltresCriptos(unittest.TestCase):
                 def now(cls, tz=None):
                     return datetime.fromtimestamp(ARA, tz or timezone.utc)
             try:
+                V.baixa_rapides = V.baixa_caiguda = lambda *a, **k: {}   # V1.6: sense xarxa
                 V.baixa_noticies = lambda *a, **k: ll
                 V.baixa_moviment = lambda *a, **k: {}
                 V.envia = lambda text, silenci: enviats.append(text) or True
