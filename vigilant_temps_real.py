@@ -52,7 +52,9 @@ try:
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.4 · 13.12.2026'
+VERSIO = 'vigilant_temps_real V1.5 · 13.12.2026'
+# V1.5 (13.12.2026): crypto.news en lloc de Blockworks (el seu RSS és mort: l'última notícia té 340 dies). RSS, amb el seu canal oficial de
+#   Telegram de suplent. Amb l'historial del 6 al 10.12: 4 dels 6 avisos també els publicava, i n'hauria completat 1 (GameStop ven 3.858 BTC). Llindars iguals.
 # V1.3 (10.12.2026, idea 505, carril 7b; en Jordi, 10.12 09:20: «Qualsevol»): cada avís de notícia porta la línia «Afecta: BTC, ETH…» amb les criptos
 #   que hi surten, d'entre les conegudes del rànquing PÚBLIC de CoinGecko (criptos_conegudes.json; cap cartera ni llista de ningú), amb les regles
 #   d'homònims del repartidor de MR. CRIPTO (afecta.py). Si falla, l'avís surt igual sense la línia. 0 crides de més.
@@ -204,13 +206,14 @@ FONTS = [
     ('Bitcoinist', 'https://bitcoinist.com/feed/', 'rss', 'newsbtc'),
     ('NewsBTC', 'https://www.newsbtc.com/feed/', 'rss', 'newsbtc'),
     ('Cryptonews', 'https://cryptonews.com/news/feed/', 'rss', 'cryptonews'),
-    ('Blockworks', 'https://blockworks.co/feed', 'rss', 'blockworks'),
+    ('crypto.news', 'https://crypto.news/feed/', 'rss', 'cryptodotnews'),     # V1.5: en lloc de Blockworks (RSS mort)
     ('Bitcoin Magazine', 'https://bitcoinmagazine.com/feed', 'rss', 'btcmagazine'),
     ('SEC', 'https://www.sec.gov/news/pressreleases.rss', 'oficial', 'sec'),
     ('CFTC', 'https://www.cftc.gov/RSS/RSSGP/rssgp.xml', 'oficial', 'cftc'),
     ('Watcher.Guru (Telegram)', 'https://t.me/s/WatcherGuru', 'tme', 'watcherguru'),
 ]
-SUPLENTS = {'CoinDesk': ('https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss')}     # V1.4: només es crida si la titular no respon o ve buida
+SUPLENTS = {'CoinDesk': ('https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss'),
+            'crypto.news': ('https://t.me/s/cryptodotnews', 'tme1')}     # V1.4: només es crida si la titular no respon o ve buida
 MIN_FONTS = 3
 EDAT_MAX_H = 6           # una notícia de més de 6 hores no avisa
 FINESTRA_GRUP_H = 12     # dues notícies només s'agrupen si són a menys de 12 hores
