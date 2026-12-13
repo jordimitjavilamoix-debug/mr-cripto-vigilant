@@ -52,7 +52,7 @@ try:
 except Exception:
     pass
 
-VERSIO = 'vigilant_temps_real V1.3 · 10.12.2026'
+VERSIO = 'vigilant_temps_real V1.4 · 13.12.2026'
 # V1.3 (10.12.2026, idea 505, carril 7b; en Jordi, 10.12 09:20: «Qualsevol»): cada avís de notícia porta la línia «Afecta: BTC, ETH…» amb les criptos
 #   que hi surten, d'entre les conegudes del rànquing PÚBLIC de CoinGecko (criptos_conegudes.json; cap cartera ni llista de ningú), amb les regles
 #   d'homònims del repartidor de MR. CRIPTO (afecta.py). Si falla, l'avís surt igual sense la línia. 0 crides de més.
@@ -196,7 +196,7 @@ def fmt_usd(x):
 # ------------------------------------------------------------------ B) notícies importants
 # (nom, url, tipus, grup d'independència). Els mitjans del mateix propietari comparteixen grup i compten com UNA font.
 FONTS = [
-    ('CoinDesk', 'https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss', 'coindesk'),
+    ('CoinDesk', 'https://t.me/s/CoinDeskGlobal', 'tme1', 'coindesk'),     # V1.4: el canal oficial; el RSS directe no arribava mai a GitHub (ara, suplent)
     ('Cointelegraph', 'https://cointelegraph.com/rss', 'rss', 'cointelegraph'),
     ('The Block', 'https://www.theblock.co/rss.xml', 'rss', 'theblock'),
     ('Decrypt', 'https://decrypt.co/feed', 'rss', 'decrypt'),
@@ -210,6 +210,7 @@ FONTS = [
     ('CFTC', 'https://www.cftc.gov/RSS/RSSGP/rssgp.xml', 'oficial', 'cftc'),
     ('Watcher.Guru (Telegram)', 'https://t.me/s/WatcherGuru', 'tme', 'watcherguru'),
 ]
+SUPLENTS = {'CoinDesk': ('https://www.coindesk.com/arc/outboundfeeds/rss/', 'rss')}     # V1.4: només es crida si la titular no respon o ve buida
 MIN_FONTS = 3
 EDAT_MAX_H = 6           # una notícia de més de 6 hores no avisa
 FINESTRA_GRUP_H = 12     # dues notícies només s'agrupen si són a menys de 12 hores
@@ -273,7 +274,7 @@ def llegeix_rss(contingut):
     return out
 
 
-def llegeix_tme(contingut):
+def llegeix_tme(contingut, nomes_titol=False):
     """Canal públic de Telegram (t.me/s/...): [(id, text, enllaç, data_utc)]."""
     out = []
     # cada missatge per separat: un missatge sense text (només foto) no s'ha de menjar el text ni l'hora del següent
@@ -283,7 +284,8 @@ def llegeix_tme(contingut):
         md = re.search(r'<time datetime="([^"]+)"', bloc)
         if not (mp and mt and md):
             continue
-        txt = re.sub(r'^[^\w$€]+', '', neteja(mt.group(1)))[:300]
+        cos = re.split(r'<br\s*/?>', mt.group(1))[0] if nomes_titol else mt.group(1)     # V1.4: el titular és la primera línia; la resta és el resum
+        txt = re.sub(r'^[^\w$€]+', '', neteja(cos) or neteja(mt.group(1)))[:300]
         if txt:
             out.append((mp.group(1), txt, f'https://t.me/{mp.group(1)}', data_rss(md.group(1))))
     return out
@@ -466,6 +468,15 @@ def desa_historial(carpeta, caducats):
 
 
 def _baixa_font(nom, url, tipus):
+    """V1.4: si la titular no respon (o un canal ve buit) i té suplent, la suplent."""
+    r = _baixa_una(nom, url, tipus)
+    if not r and nom in SUPLENTS:
+        print(f'[notícies] {nom}: la suplent')
+        r = _baixa_una(nom, *SUPLENTS[nom]) or r
+    return r
+
+
+def _baixa_una(nom, url, tipus):
     capc = dict(UA)
     if tipus == 'oficial' and 'sec.gov' in url and os.environ.get('SEC_USER_AGENT'):
         capc['User-Agent'] = os.environ['SEC_USER_AGENT']    # la SEC demana un contacte declarat; sense el secret, potser respon 403
@@ -474,7 +485,7 @@ def _baixa_font(nom, url, tipus):
         if r.status_code != 200:
             print(f'[notícies] {nom}: HTTP {r.status_code}')
             return None
-        return llegeix_tme(r.text) if tipus == 'tme' else llegeix_rss(r.content)
+        return llegeix_tme(r.text, tipus == 'tme1') if tipus in ('tme', 'tme1') else llegeix_rss(r.content)
     except Exception as e:
         print(f'[notícies] {nom}: {type(e).__name__}')
         return None
